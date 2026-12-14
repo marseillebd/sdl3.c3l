@@ -40,7 +40,6 @@ macro uint.audio_is_int(&x) => (!@audio_is_float(&x));
 macro uint.audio_is_unsigned(&x) => (!@audio_is_signed(&x));
 
 typedef AudioDeviceID = uint;
-typedef AudioFormat = uint;
 typedef AudioStream = void*;
 
 alias AudioPostmixCallback = fn void(void* userdata, AudioSpec* spec, float* buffer, int buflen);
@@ -128,62 +127,61 @@ fn void unbind_audio_stream(AudioStream* stream) @cname("SDL_UnbindAudioStream")
 fn void unbind_audio_streams(AudioStream** streams, int num_streams) @cname("SDL_UnbindAudioStreams");
 fn int unlock_audio_stream(AudioStream* stream) @cname("SDL_UnlockAudioStream");
 
-module sdl3::audio_format;
-
-const AudioFormat U8     =  (AudioFormat)0x0008u;
-const AudioFormat S8     =  (AudioFormat)0x8008u;
-const AudioFormat S16LE  =  (AudioFormat)0x8010u;
-const AudioFormat S16BE  =  (AudioFormat)0x9010u;
-const AudioFormat S32LE  =  (AudioFormat)0x8020u;
-const AudioFormat S32BE  =  (AudioFormat)0x9020u;
-const AudioFormat F32LE  =  (AudioFormat)0x8120u;
-const AudioFormat F32BE  =  (AudioFormat)0x9120u;
+constset AudioFormat : uint
+{
+    U8     =  0x0008u,
+    S8     =  0x8008u,
+    S16LE  =  0x8010u,
+    S16BE  =  0x9010u,
+    S32LE  =  0x8020u,
+    S32BE  =  0x9020u,
+    F32LE  =  0x8120u,
+    F32BE  =  0x9120u,
+}
 
 module sdl3;
 
-typedef BlendFactor = uint;
-typedef BlendMode = uint;
-typedef BlendOperation = uint;
-
 fn BlendMode compose_custom_blend_mode(BlendFactor src_cf, BlendFactor dst_cf, BlendOperation color_op, BlendFactor src_af, BlendFactor dst_af, BlendOperation alpha_op) @cname("SDL_ComposeCustomBlendMode");
 
-module sdl3::blend_factor;
+constset BlendFactor : uint
+{
+    ZERO                 =  0x1,
+    ONE                  =  0x2,
+    SRC_COLOR            =  0x3,
+    ONE_MINUS_SRC_COLOR  =  0x4,
+    SRC_ALPHA            =  0x5,
+    ONE_MINUS_SRC_ALPHA  =  0x6,
+    DST_COLOR            =  0x7,
+    ONE_MINUS_DST_COLOR  =  0x8,
+    DST_ALPHA            =  0x9,
+    ONE_MINUS_DST_ALPHA  =  0xA,
+}
 
-const BlendFactor ZERO                 =  (BlendFactor)0x1;
-const BlendFactor ONE                  =  (BlendFactor)0x2;
-const BlendFactor SRC_COLOR            =  (BlendFactor)0x3;
-const BlendFactor ONE_MINUS_SRC_COLOR  =  (BlendFactor)0x4;
-const BlendFactor SRC_ALPHA            =  (BlendFactor)0x5;
-const BlendFactor ONE_MINUS_SRC_ALPHA  =  (BlendFactor)0x6;
-const BlendFactor DST_COLOR            =  (BlendFactor)0x7;
-const BlendFactor ONE_MINUS_DST_COLOR  =  (BlendFactor)0x8;
-const BlendFactor DST_ALPHA            =  (BlendFactor)0x9;
-const BlendFactor ONE_MINUS_DST_ALPHA  =  (BlendFactor)0xA;
+constset BlendMode : uint
+{
+    NONE                 =  0x00000000u,
+    BLEND                =  0x00000001u,
+    BLEND_PREMULTIPLIED  =  0x00000010u,
+    ADD                  =  0x00000002u,
+    ADD_PREMULTIPLIED    =  0x00000020u,
+    MOD                  =  0x00000004u,
+    MUL                  =  0x00000008u,
+    INVALID              =  0x7FFFFFFFu,
+}
 
-module sdl3::blend_mode;
-
-const BlendMode NONE                 =  (BlendMode)0x00000000u;
-const BlendMode BLEND                =  (BlendMode)0x00000001u;
-const BlendMode BLEND_PREMULTIPLIED  =  (BlendMode)0x00000010u;
-const BlendMode ADD                  =  (BlendMode)0x00000002u;
-const BlendMode ADD_PREMULTIPLIED    =  (BlendMode)0x00000020u;
-const BlendMode MOD                  =  (BlendMode)0x00000004u;
-const BlendMode MUL                  =  (BlendMode)0x00000008u;
-const BlendMode INVALID              =  (BlendMode)0x7FFFFFFFu;
-
-module sdl3::blend_operation;
-
-const BlendOperation ADD           =  (BlendOperation)0x1;
-const BlendOperation SUBTRACT      =  (BlendOperation)0x2;
-const BlendOperation REV_SUBTRACT  =  (BlendOperation)0x3;
-const BlendOperation MINIMUM       =  (BlendOperation)0x4;
-const BlendOperation MAXIMUM       =  (BlendOperation)0x5;
+constset BlendOperation
+{
+    ADD           =  0x1,
+    SUBTRACT      =  0x2,
+    REV_SUBTRACT  =  0x3,
+    MINIMUM       =  0x4,
+    MAXIMUM       =  0x5,
+}
 
 module sdl3;
 
 typedef Camera = void*;
 typedef CameraID = uint;
-typedef CameraPosition = uint;
 
 struct CameraSpec
 {
@@ -223,11 +221,12 @@ fn int get_num_camera_drivers() @cname("SDL_GetNumCameraDrivers");
 fn Camera* open_camera(CameraID instance_id, CameraSpec* spec) @cname("SDL_OpenCamera");
 fn int release_camera_frame(Camera* camera, Surface* frame) @cname("SDL_ReleaseCameraFrame");
 
-module sdl3::camera_position;
-
-const CameraPosition UNKNOWN       =  (CameraPosition)0;
-const CameraPosition FRONT_FACING  =  (CameraPosition)1;
-const CameraPosition BACK_FACING   =  (CameraPosition)2;
+constset CameraPosition : uint
+{
+    UNKNOWN       =  0,
+    FRONT_FACING  =  1,
+    BACK_FACING   =  2,
+}
 
 module sdl3;
 
@@ -290,9 +289,6 @@ fn int out_of_memory() @cname("SDL_OutOfMemory");
 fn int set_error(ZString fmt, ...) @cname("SDL_SetError");
 
 module sdl3;
-
-typedef EventAction = uint;
-typedef EventType = uint;
 
 alias EventFilter = fn bool(void* userdata, Event* event);
 
@@ -763,136 +759,134 @@ union Event
     PenAxisEvent paxis;
     DropEvent drop;
     ClipboardEvent clipboard;
-    
-    char[128] padding; 
+
+    char[128] padding;
 }
 
-module sdl3::event_action;
+constset EventAction : uint
+{
+    ADDEVENT   =  0,
+    PEEKEVENT  =  1,
+    GETEVENT   =  2,
+}
 
-const EventAction ADDEVENT   =  (EventAction)0;
-const EventAction PEEKEVENT  =  (EventAction)1;
-const EventAction GETEVENT   =  (EventAction)2;
-
-module sdl3::event_type;
-
-const EventType FIRST                         =  (EventType)0x0;
-const EventType QUIT                          =  (EventType)0x100;
-const EventType TERMINATING                   =  (EventType)0x101;
-const EventType LOW_MEMORY                    =  (EventType)0x102;
-const EventType WILL_ENTER_BACKGROUND         =  (EventType)0x103;
-const EventType DID_ENTER_BACKGROUND          =  (EventType)0x104;
-const EventType WILL_ENTER_FOREGROUND         =  (EventType)0x105;
-const EventType DID_ENTER_FOREGROUND          =  (EventType)0x106;
-const EventType LOCALE_CHANGED                =  (EventType)0x107;
-const EventType SYSTEM_THEME_CHANGED          =  (EventType)0x108;
-const EventType DISPLAY_ORIENTATION           =  (EventType)0x151;
-const EventType DISPLAY_ADDED                 =  (EventType)0x152;
-const EventType DISPLAY_REMOVED               =  (EventType)0x153;
-const EventType DISPLAY_MOVED                 =  (EventType)0x154;
-const EventType DISPLAY_DESKTOP_MODE_CHANGED  =  (EventType)0x155;
-const EventType DISPLAY_CURRENT_MODE_CHANGED  =  (EventType)0x156;
-const EventType DISPLAY_CONTENT_SCALE_CHANGED =  (EventType)0x157;
-const EventType DISPLAY_FIRST                 =  (EventType)0x151;
-const EventType DISPLAY_LAST                  =  (EventType)0x157;
-const EventType WINDOW_SHOWN                  =  (EventType)0x202;
-const EventType WINDOW_HIDDEN                 =  (EventType)0x203;
-const EventType WINDOW_EXPOSED                =  (EventType)0x204;
-const EventType WINDOW_MOVED                  =  (EventType)0x205;
-const EventType WINDOW_RESIZED                =  (EventType)0x206;
-const EventType WINDOW_PIXEL_SIZE_CHANGED     =  (EventType)0x207;
-const EventType WINDOW_METAL_VIEW_RESIZED     =  (EventType)0x208;
-const EventType WINDOW_MINIMIZED              =  (EventType)0x209;
-const EventType WINDOW_MAXIMIZED              =  (EventType)0x20a;
-const EventType WINDOW_RESTORED               =  (EventType)0x20b;
-const EventType WINDOW_MOUSE_ENTER            =  (EventType)0x20c;
-const EventType WINDOW_MOUSE_LEAVE            =  (EventType)0x20d;
-const EventType WINDOW_FOCUS_GAINED           =  (EventType)0x20e;
-const EventType WINDOW_FOCUS_LOST             =  (EventType)0x20f;
-const EventType WINDOW_CLOSE_REQUESTED        =  (EventType)0x210;
-const EventType WINDOW_HIT_TEST               =  (EventType)0x211;
-const EventType WINDOW_ICCPROF_CHANGED        =  (EventType)0x212;
-const EventType WINDOW_DISPLAY_CHANGED        =  (EventType)0x213;
-const EventType WINDOW_DISPLAY_SCALE_CHANGED  =  (EventType)0x214;
-const EventType WINDOW_SAFE_AREA_CHANGED      =  (EventType)0x215;
-const EventType WINDOW_OCCLUDED               =  (EventType)0x216;
-const EventType WINDOW_ENTER_FULLSCREEN       =  (EventType)0x217;
-const EventType WINDOW_LEAVE_FULLSCREEN       =  (EventType)0x218;
-const EventType WINDOW_DESTROYED              =  (EventType)0x219;
-const EventType WINDOW_HDR_STATE_CHANGED      =  (EventType)0x21a;
-const EventType WINDOW_FIRST                  =  (EventType)0x202;
-const EventType WINDOW_LAST                   =  (EventType)0x21a;
-const EventType KEY_DOWN                      =  (EventType)0x300;
-const EventType KEY_UP                        =  (EventType)0x301;
-const EventType TEXT_EDITING                  =  (EventType)0x302;
-const EventType TEXT_INPUT                    =  (EventType)0x303;
-const EventType KEYMAP_CHANGED                =  (EventType)0x304;
-const EventType KEYBOARD_ADDED                =  (EventType)0x305;
-const EventType KEYBOARD_REMOVED              =  (EventType)0x306;
-const EventType TEXT_EDITING_CANDIDATES       =  (EventType)0x307;
-const EventType MOUSE_MOTION                  =  (EventType)0x400;
-const EventType MOUSE_BUTTON_DOWN             =  (EventType)0x401;
-const EventType MOUSE_BUTTON_UP               =  (EventType)0x402;
-const EventType MOUSE_WHEEL                   =  (EventType)0x403;
-const EventType MOUSE_ADDED                   =  (EventType)0x404;
-const EventType MOUSE_REMOVED                 =  (EventType)0x405;
-const EventType JOYSTICK_AXIS_MOTION          =  (EventType)0x600;
-const EventType JOYSTICK_BALL_MOTION          =  (EventType)0x601;
-const EventType JOYSTICK_HAT_MOTION           =  (EventType)0x602;
-const EventType JOYSTICK_BUTTON_DOWN          =  (EventType)0x603;
-const EventType JOYSTICK_BUTTON_UP            =  (EventType)0x604;
-const EventType JOYSTICK_ADDED                =  (EventType)0x605;
-const EventType JOYSTICK_REMOVED              =  (EventType)0x606;
-const EventType JOYSTICK_BATTERY_UPDATED      =  (EventType)0x607;
-const EventType JOYSTICK_UPDATE_COMPLETE      =  (EventType)0x608;
-const EventType GAMEPAD_AXIS_MOTION           =  (EventType)0x650;
-const EventType GAMEPAD_BUTTON_DOWN           =  (EventType)0x651;
-const EventType GAMEPAD_BUTTON_UP             =  (EventType)0x652;
-const EventType GAMEPAD_ADDED                 =  (EventType)0x653;
-const EventType GAMEPAD_REMOVED               =  (EventType)0x654;
-const EventType GAMEPAD_REMAPPED              =  (EventType)0x655;
-const EventType GAMEPAD_TOUCHPAD_DOWN         =  (EventType)0x656;
-const EventType GAMEPAD_TOUCHPAD_MOTION       =  (EventType)0x657;
-const EventType GAMEPAD_TOUCHPAD_UP           =  (EventType)0x658;
-const EventType GAMEPAD_SENSOR_UPDATE         =  (EventType)0x659;
-const EventType GAMEPAD_UPDATE_COMPLETE       =  (EventType)0x65a;
-const EventType GAMEPAD_STEAM_HANDLE_UPDATED  =  (EventType)0x65b;
-const EventType FINGER_DOWN                   =  (EventType)0x700;
-const EventType FINGER_UP                     =  (EventType)0x701;
-const EventType FINGER_MOTION                 =  (EventType)0x702;
-const EventType CLIPBOARD_UPDATE              =  (EventType)0x900;
-const EventType DROP_FILE                     =  (EventType)0x1000;
-const EventType DROP_TEXT                     =  (EventType)0x1001;
-const EventType DROP_BEGIN                    =  (EventType)0x1002;
-const EventType DROP_COMPLETE                 =  (EventType)0x1003;
-const EventType DROP_POSITION                 =  (EventType)0x1004;
-const EventType AUDIO_DEVICE_ADDED            =  (EventType)0x1100;
-const EventType AUDIO_DEVICE_REMOVED          =  (EventType)0x1101;
-const EventType AUDIO_DEVICE_FORMAT_CHANGED   =  (EventType)0x1102;
-const EventType SENSOR_UPDATE                 =  (EventType)0x1200;
-const EventType PEN_PROXIMITY_IN              =  (EventType)0x1300;
-const EventType PEN_PROXIMITY_OUT             =  (EventType)0x1301;
-const EventType PEN_DOWN                      =  (EventType)0x1302;
-const EventType PEN_UP                        =  (EventType)0x1303;
-const EventType PEN_BUTTON_DOWN               =  (EventType)0x1304;
-const EventType PEN_BUTTON_UP                 =  (EventType)0x1305;
-const EventType PEN_MOTION                    =  (EventType)0x1306;
-const EventType PEN_AXIS                      =  (EventType)0x1307;
-const EventType CAMERA_DEVICE_ADDED           =  (EventType)0x1400;
-const EventType CAMERA_DEVICE_REMOVED         =  (EventType)0x1401;
-const EventType CAMERA_DEVICE_APPROVED        =  (EventType)0x1402;
-const EventType CAMERA_DEVICE_DENIED          =  (EventType)0x1403;
-const EventType RENDER_TARGETS_RESET          =  (EventType)0x2000;
-const EventType RENDER_DEVICE_RESET           =  (EventType)0x2001;
-const EventType POLL_SENTINEL                 =  (EventType)0x7f00;
-const EventType USER                          =  (EventType)0x8000;
-const EventType LAST                          =  (EventType)0xffff;
-const EventType ENUM_PADDING                  =  (EventType)0x7fffffff;
+constset EventType : uint
+{
+    FIRST                         =  0x0,
+    QUIT                          =  0x100,
+    TERMINATING                   =  0x101,
+    LOW_MEMORY                    =  0x102,
+    WILL_ENTER_BACKGROUND         =  0x103,
+    DID_ENTER_BACKGROUND          =  0x104,
+    WILL_ENTER_FOREGROUND         =  0x105,
+    DID_ENTER_FOREGROUND          =  0x106,
+    LOCALE_CHANGED                =  0x107,
+    SYSTEM_THEME_CHANGED          =  0x108,
+    DISPLAY_ORIENTATION           =  0x151,
+    DISPLAY_ADDED                 =  0x152,
+    DISPLAY_REMOVED               =  0x153,
+    DISPLAY_MOVED                 =  0x154,
+    DISPLAY_DESKTOP_MODE_CHANGED  =  0x155,
+    DISPLAY_CURRENT_MODE_CHANGED  =  0x156,
+    DISPLAY_CONTENT_SCALE_CHANGED =  0x157,
+    DISPLAY_FIRST                 =  0x151,
+    DISPLAY_LAST                  =  0x157,
+    WINDOW_SHOWN                  =  0x202,
+    WINDOW_HIDDEN                 =  0x203,
+    WINDOW_EXPOSED                =  0x204,
+    WINDOW_MOVED                  =  0x205,
+    WINDOW_RESIZED                =  0x206,
+    WINDOW_PIXEL_SIZE_CHANGED     =  0x207,
+    WINDOW_METAL_VIEW_RESIZED     =  0x208,
+    WINDOW_MINIMIZED              =  0x209,
+    WINDOW_MAXIMIZED              =  0x20a,
+    WINDOW_RESTORED               =  0x20b,
+    WINDOW_MOUSE_ENTER            =  0x20c,
+    WINDOW_MOUSE_LEAVE            =  0x20d,
+    WINDOW_FOCUS_GAINED           =  0x20e,
+    WINDOW_FOCUS_LOST             =  0x20f,
+    WINDOW_CLOSE_REQUESTED        =  0x210,
+    WINDOW_HIT_TEST               =  0x211,
+    WINDOW_ICCPROF_CHANGED        =  0x212,
+    WINDOW_DISPLAY_CHANGED        =  0x213,
+    WINDOW_DISPLAY_SCALE_CHANGED  =  0x214,
+    WINDOW_SAFE_AREA_CHANGED      =  0x215,
+    WINDOW_OCCLUDED               =  0x216,
+    WINDOW_ENTER_FULLSCREEN       =  0x217,
+    WINDOW_LEAVE_FULLSCREEN       =  0x218,
+    WINDOW_DESTROYED              =  0x219,
+    WINDOW_HDR_STATE_CHANGED      =  0x21a,
+    WINDOW_FIRST                  =  0x202,
+    WINDOW_LAST                   =  0x21a,
+    KEY_DOWN                      =  0x300,
+    KEY_UP                        =  0x301,
+    TEXT_EDITING                  =  0x302,
+    TEXT_INPUT                    =  0x303,
+    KEYMAP_CHANGED                =  0x304,
+    KEYBOARD_ADDED                =  0x305,
+    KEYBOARD_REMOVED              =  0x306,
+    TEXT_EDITING_CANDIDATES       =  0x307,
+    MOUSE_MOTION                  =  0x400,
+    MOUSE_BUTTON_DOWN             =  0x401,
+    MOUSE_BUTTON_UP               =  0x402,
+    MOUSE_WHEEL                   =  0x403,
+    MOUSE_ADDED                   =  0x404,
+    MOUSE_REMOVED                 =  0x405,
+    JOYSTICK_AXIS_MOTION          =  0x600,
+    JOYSTICK_BALL_MOTION          =  0x601,
+    JOYSTICK_HAT_MOTION           =  0x602,
+    JOYSTICK_BUTTON_DOWN          =  0x603,
+    JOYSTICK_BUTTON_UP            =  0x604,
+    JOYSTICK_ADDED                =  0x605,
+    JOYSTICK_REMOVED              =  0x606,
+    JOYSTICK_BATTERY_UPDATED      =  0x607,
+    JOYSTICK_UPDATE_COMPLETE      =  0x608,
+    GAMEPAD_AXIS_MOTION           =  0x650,
+    GAMEPAD_BUTTON_DOWN           =  0x651,
+    GAMEPAD_BUTTON_UP             =  0x652,
+    GAMEPAD_ADDED                 =  0x653,
+    GAMEPAD_REMOVED               =  0x654,
+    GAMEPAD_REMAPPED              =  0x655,
+    GAMEPAD_TOUCHPAD_DOWN         =  0x656,
+    GAMEPAD_TOUCHPAD_MOTION       =  0x657,
+    GAMEPAD_TOUCHPAD_UP           =  0x658,
+    GAMEPAD_SENSOR_UPDATE         =  0x659,
+    GAMEPAD_UPDATE_COMPLETE       =  0x65a,
+    GAMEPAD_STEAM_HANDLE_UPDATED  =  0x65b,
+    FINGER_DOWN                   =  0x700,
+    FINGER_UP                     =  0x701,
+    FINGER_MOTION                 =  0x702,
+    CLIPBOARD_UPDATE              =  0x900,
+    DROP_FILE                     =  0x1000,
+    DROP_TEXT                     =  0x1001,
+    DROP_BEGIN                    =  0x1002,
+    DROP_COMPLETE                 =  0x1003,
+    DROP_POSITION                 =  0x1004,
+    AUDIO_DEVICE_ADDED            =  0x1100,
+    AUDIO_DEVICE_REMOVED          =  0x1101,
+    AUDIO_DEVICE_FORMAT_CHANGED   =  0x1102,
+    SENSOR_UPDATE                 =  0x1200,
+    PEN_PROXIMITY_IN              =  0x1300,
+    PEN_PROXIMITY_OUT             =  0x1301,
+    PEN_DOWN                      =  0x1302,
+    PEN_UP                        =  0x1303,
+    PEN_BUTTON_DOWN               =  0x1304,
+    PEN_BUTTON_UP                 =  0x1305,
+    PEN_MOTION                    =  0x1306,
+    PEN_AXIS                      =  0x1307,
+    CAMERA_DEVICE_ADDED           =  0x1400,
+    CAMERA_DEVICE_REMOVED         =  0x1401,
+    CAMERA_DEVICE_APPROVED        =  0x1402,
+    CAMERA_DEVICE_DENIED          =  0x1403,
+    RENDER_TARGETS_RESET          =  0x2000,
+    RENDER_DEVICE_RESET           =  0x2001,
+    POLL_SENTINEL                 =  0x7f00,
+    USER                          =  0x8000,
+    LAST                          =  0xffff,
+    ENUM_PADDING                  =  0x7fffffff,
+}
 
 module sdl3;
-
-typedef Folder = uint;
-typedef GlobFlags = uint;
-typedef PathType = uint;
 
 alias EnumerateDirectoryCallback = fn int(void* userdata, ZString dirname, ZString fname);
 
@@ -927,42 +921,39 @@ fn ZString get_user_folder(Folder folder) @cname("SDL_GetUserFolder");
 fn int remove_path(ZString path) @cname("SDL_RemovePath");
 fn int rename_path(ZString oldpath, ZString newpath) @cname("SDL_RenamePath");
 
-module sdl3::folder;
+enum Folder : uint
+{
+    HOME,
+    DESKTOP,
+    DOCUMENTS,
+    DOWNLOADS,
+    MUSIC,
+    PICTURES,
+    PUBLICSHARE,
+    SAVEDGAMES,
+    SCREENSHOTS,
+    TEMPLATES,
+    VIDEOS,
+    TOTAL,
+}
 
-const Folder HOME         =  (Folder)0;
-const Folder DESKTOP      =  (Folder)1;
-const Folder DOCUMENTS    =  (Folder)2;
-const Folder DOWNLOADS    =  (Folder)3;
-const Folder MUSIC        =  (Folder)4;
-const Folder PICTURES     =  (Folder)5;
-const Folder PUBLICSHARE  =  (Folder)6;
-const Folder SAVEDGAMES   =  (Folder)7;
-const Folder SCREENSHOTS  =  (Folder)8;
-const Folder TEMPLATES    =  (Folder)9;
-const Folder VIDEOS       =  (Folder)10;
-const Folder TOTAL        =  (Folder)11;
+constset GlobFlags : uint
+{
+    NONE             =  0x0,
+    CASEINSENSITIVE  =  (1u << 0),
+}
 
-module sdl3::glob_flags;
-
-const GlobFlags NONE             =  (GlobFlags)0x0;
-const GlobFlags CASEINSENSITIVE  =  (GlobFlags)(1u << 0);
-
-module sdl3::path_type;
-
-const PathType NONE       =  (PathType)0;
-const PathType FILE       =  (PathType)1;
-const PathType DIRECTORY  =  (PathType)2;
-const PathType OTHER      =  (PathType)3;
+enum PathType : uint
+{
+    NONE,
+    FILE,
+    DIRECTORY,
+    OTHER,
+}
 
 module sdl3;
 
 typedef Gamepad = void*;
-typedef GamepadAxis = int;
-typedef GamepadBindingType = uint;
-typedef GamepadButton = int;
-typedef GamepadButtonLabel = uint;
-typedef GamepadType = uint;
-
 
 struct GamepadBinding
 {
@@ -1099,80 +1090,85 @@ fn int set_gamepad_player_index(Gamepad* gamepad, int player_index) @cname("SDL_
 fn int set_gamepad_sensor_enabled(Gamepad* gamepad, SensorType type, bool enabled) @cname("SDL_SetGamepadSensorEnabled");
 fn void update_gamepads() @cname("SDL_UpdateGamepads");
 
-module sdl3::gamepad_axis;
+constset GamepadAxis : int
+{
+    INVALID        =  -1,
+    LEFTX          =   0,
+    LEFTY          =   1,
+    RIGHTX         =   2,
+    RIGHTY         =   3,
+    LEFT_TRIGGER   =   4,
+    RIGHT_TRIGGER  =   5,
+    MAX            =   6,
+}
 
-const GamepadAxis INVALID        =  (GamepadAxis)-1;
-const GamepadAxis LEFTX          =  (GamepadAxis) 0;
-const GamepadAxis LEFTY          =  (GamepadAxis) 1;
-const GamepadAxis RIGHTX         =  (GamepadAxis) 2;
-const GamepadAxis RIGHTY         =  (GamepadAxis) 3;
-const GamepadAxis LEFT_TRIGGER   =  (GamepadAxis) 4;
-const GamepadAxis RIGHT_TRIGGER  =  (GamepadAxis) 5;
-const GamepadAxis MAX            =  (GamepadAxis) 6;
+enum GamepadBindingType : uint
+{
+    NONE,
+    BUTTON,
+    AXIS,
+    HAT,
+}
 
-module sdl3::gamepad_binding_type;
+constset GamepadButton : int
+{
+    INVALID         =  -1,
+    SOUTH           =   0,
+    EAST            =   1,
+    WEST            =   2,
+    NORTH           =   3,
+    BACK            =   4,
+    GUIDE           =   5,
+    START           =   6,
+    LEFT_STICK      =   7,
+    RIGHT_STICK     =   8,
+    LEFT_SHOULDER   =   9,
+    RIGHT_SHOULDER  =  10,
+    DPAD_UP         =  11,
+    DPAD_DOWN       =  12,
+    DPAD_LEFT       =  13,
+    DPAD_RIGHT      =  14,
+    MISC1           =  15,
+    RIGHT_PADDLE1   =  16,
+    LEFT_PADDLE1    =  17,
+    RIGHT_PADDLE2   =  18,
+    LEFT_PADDLE2    =  19,
+    TOUCHPAD        =  20,
+    MISC2           =  21,
+    MISC3           =  22,
+    MISC4           =  23,
+    MISC5           =  24,
+    MISC6           =  25,
+    MAX             =  26,
+}
 
-const GamepadBindingType NONE    =  (GamepadBindingType)0;
-const GamepadBindingType BUTTON  =  (GamepadBindingType)1;
-const GamepadBindingType AXIS    =  (GamepadBindingType)2;
-const GamepadBindingType HAT     =  (GamepadBindingType)3;
+constset GamepadButtonLabel : uint
+{
+    A         =  0x1,
+    B         =  0x2,
+    X         =  0x3,
+    Y         =  0x4,
+    CROSS     =  0x5,
+    CIRCLE    =  0x6,
+    SQUARE    =  0x7,
+    TRIANGLE  =  0x8,
+}
 
-module sdl3::gamepad_button;
-
-const GamepadButton INVALID         =  (GamepadButton)-1;
-const GamepadButton SOUTH           =   (GamepadButton)0;
-const GamepadButton EAST            =   (GamepadButton)1;
-const GamepadButton WEST            =   (GamepadButton)2;
-const GamepadButton NORTH           =   (GamepadButton)3;
-const GamepadButton BACK            =   (GamepadButton)4;
-const GamepadButton GUIDE           =   (GamepadButton)5;
-const GamepadButton START           =   (GamepadButton)6;
-const GamepadButton LEFT_STICK      =   (GamepadButton)7;
-const GamepadButton RIGHT_STICK     =   (GamepadButton)8;
-const GamepadButton LEFT_SHOULDER   =   (GamepadButton)9;
-const GamepadButton RIGHT_SHOULDER  =  (GamepadButton)10;
-const GamepadButton DPAD_UP         =  (GamepadButton)11;
-const GamepadButton DPAD_DOWN       =  (GamepadButton)12;
-const GamepadButton DPAD_LEFT       =  (GamepadButton)13;
-const GamepadButton DPAD_RIGHT      =  (GamepadButton)14;
-const GamepadButton MISC1           =  (GamepadButton)15;
-const GamepadButton RIGHT_PADDLE1   =  (GamepadButton)16;
-const GamepadButton LEFT_PADDLE1    =  (GamepadButton)17;
-const GamepadButton RIGHT_PADDLE2   =  (GamepadButton)18;
-const GamepadButton LEFT_PADDLE2    =  (GamepadButton)19;
-const GamepadButton TOUCHPAD        =  (GamepadButton)20;
-const GamepadButton MISC2           =  (GamepadButton)21;
-const GamepadButton MISC3           =  (GamepadButton)22;
-const GamepadButton MISC4           =  (GamepadButton)23;
-const GamepadButton MISC5           =  (GamepadButton)24;
-const GamepadButton MISC6           =  (GamepadButton)25;
-const GamepadButton MAX             =  (GamepadButton)26;
-
-module sdl3::gamepad_button_label;
-
-const GamepadButtonLabel A         =  (GamepadButtonLabel)0x1;
-const GamepadButtonLabel B         =  (GamepadButtonLabel)0x2;
-const GamepadButtonLabel X         =  (GamepadButtonLabel)0x3;
-const GamepadButtonLabel Y         =  (GamepadButtonLabel)0x4;
-const GamepadButtonLabel CROSS     =  (GamepadButtonLabel)0x5;
-const GamepadButtonLabel CIRCLE    =  (GamepadButtonLabel)0x6;
-const GamepadButtonLabel SQUARE    =  (GamepadButtonLabel)0x7;
-const GamepadButtonLabel TRIANGLE  =  (GamepadButtonLabel)0x8;
-
-module sdl3::gamepad_type;
-
-const GamepadType UNKNOWN                       =  (GamepadType)0x0;
-const GamepadType STANDARD                      =  (GamepadType)0x1;
-const GamepadType XBOX360                       =  (GamepadType)0x2;
-const GamepadType XBOXONE                       =  (GamepadType)0x3;
-const GamepadType PS3                           =  (GamepadType)0x4;
-const GamepadType PS4                           =  (GamepadType)0x5;
-const GamepadType PS5                           =  (GamepadType)0x6;
-const GamepadType NINTENDO_SWITCH_PRO           =  (GamepadType)0x7;
-const GamepadType NINTENDO_SWITCH_JOYCON_LEFT   =  (GamepadType)0x8;
-const GamepadType NINTENDO_SWITCH_JOYCON_RIGHT  =  (GamepadType)0x9;
-const GamepadType NINTENDO_SWITCH_JOYCON_PAIR   =  (GamepadType)0xa;
-const GamepadType MAX                           =  (GamepadType)0xb;
+enum GamepadType : uint
+{
+    UNKNOWN,
+    STANDARD,
+    XBOX360,
+    XBOXONE,
+    PS3,
+    PS4,
+    PS5,
+    NINTENDO_SWITCH_PRO,
+    NINTENDO_SWITCH_JOYCON_LEFT,
+    NINTENDO_SWITCH_JOYCON_RIGHT,
+    NINTENDO_SWITCH_JOYCON_PAIR,
+    MAX
+}
 
 module sdl3;
 
@@ -1378,7 +1374,6 @@ fn int update_haptic_effect(Haptic* haptic, int effect, HapticEffect* data) @cna
 module sdl3;
 
 typedef HIDevice = void*;
-typedef HIDBusType = uint;
 
 struct HIDeviceInfo
 {
@@ -1423,19 +1418,16 @@ fn int hid_send_feature_report(HIDevice, ZString data, usz length) @cname("SDL_h
 fn int hid_set_nonblocking(HIDevice* dev, int nonblock) @cname("SDL_hid_set_nonblocking");
 fn int hid_write(HIDevice* dev, ZString data, usz length) @cname("SDL_hid_write");
 
-module sdl3::hid_bus_type;
-
-const HIDBusType UNKNOWN    =  (HIDBusType)0x00;
-const HIDBusType USB        =  (HIDBusType)0x01;
-const HIDBusType BLUETOOTH  =  (HIDBusType)0x02;
-const HIDBusType I2C        =  (HIDBusType)0x03;
-const HIDBusType SPI        =  (HIDBusType)0x04;
+enum HIDBusType : uint
+{
+    UNKNOWN,
+    USB,
+    BLUETOOTH,
+    I2C,
+    SPI,
+}
 
 module sdl3;
-
-typedef Hint = inline char*;
-typedef HintPriority = int;
-
 
 alias HintCallback = fn void(void* userdata, ZString name, ZString oldValue, ZString newValue);
 
@@ -1448,244 +1440,245 @@ fn int set_hint(ZString name, ZString value) @cname("SDL_SetHint");
 fn int set_hint_with_priority(ZString name, ZString value, HintPriority priority) @cname("SDL_SetHintWithPriority");
 fn bool get_hint_boolean(ZString name, bool default_value) @cname("SDL_GetHintBoolean");
 
-module sdl3::hint_priority;
+enum HintPriority : int
+{
+    DEFAULT,
+    NORMAL,
+    OVERRIDE,
+}
 
-const HintPriority DEFAULT  = (HintPriority)0;
-const HintPriority NORMAL   = (HintPriority)1;
-const HintPriority OVERRIDE = (HintPriority)2;
-
-module sdl3::hint;
-
-const Hint ALLOW_ALT_TAB_WHILE_GRABBED              = (Hint)"SDL_ALLOW_ALT_TAB_WHILE_GRABBED";
-const Hint ANDROID_ALLOW_RECREATE_ACTIVITY          = (Hint)"SDL_ANDROID_ALLOW_RECREATE_ACTIVITY";
-const Hint ANDROID_BLOCK_ON_PAUSE                   = (Hint)"SDL_ANDROID_BLOCK_ON_PAUSE";
-const Hint ANDROID_TRAP_BACK_BUTTON                 = (Hint)"SDL_ANDROID_TRAP_BACK_BUTTON";
-const Hint APP_ID                                   = (Hint)"SDL_APP_ID";
-const Hint APP_NAME                                 = (Hint)"SDL_APP_NAME";
-const Hint APPLE_TV_CONTROLLER_UI_EVENTS            = (Hint)"SDL_APPLE_TV_CONTROLLER_UI_EVENTS";
-const Hint APPLE_TV_REMOTE_ALLOW_ROTATION           = (Hint)"SDL_APPLE_TV_REMOTE_ALLOW_ROTATION";
-const Hint AUDIO_ALSA_DEFAULT_DEVICE                = (Hint)"SDL_AUDIO_ALSA_DEFAULT_DEVICE";
-const Hint AUDIO_CATEGORY                           = (Hint)"SDL_AUDIO_CATEGORY";
-const Hint AUDIO_CHANNELS                           = (Hint)"SDL_AUDIO_CHANNELS";
-const Hint AUDIO_DEVICE_APP_ICON_NAME               = (Hint)"SDL_AUDIO_DEVICE_APP_ICON_NAME";
-const Hint AUDIO_DEVICE_SAMPLE_FRAMES               = (Hint)"SDL_AUDIO_DEVICE_SAMPLE_FRAMES";
-const Hint AUDIO_DEVICE_STREAM_NAME                 = (Hint)"SDL_AUDIO_DEVICE_STREAM_NAME";
-const Hint AUDIO_DEVICE_STREAM_ROLE                 = (Hint)"SDL_AUDIO_DEVICE_STREAM_ROLE";
-const Hint AUDIO_DISK_INPUT_FILE                    = (Hint)"SDL_AUDIO_DISK_INPUT_FILE";
-const Hint AUDIO_DISK_OUTPUT_FILE                   = (Hint)"SDL_AUDIO_DISK_OUTPUT_FILE";
-const Hint AUDIO_DISK_TIMESCALE                     = (Hint)"SDL_AUDIO_DISK_TIMESCALE";
-const Hint AUDIO_DRIVER                             = (Hint)"SDL_AUDIO_DRIVER";
-const Hint AUDIO_DUMMY_TIMESCALE                    = (Hint)"SDL_AUDIO_DUMMY_TIMESCALE";
-const Hint AUDIO_FORMAT                             = (Hint)"SDL_AUDIO_FORMAT";
-const Hint AUDIO_FREQUENCY                          = (Hint)"SDL_AUDIO_FREQUENCY";
-const Hint AUDIO_INCLUDE_MONITORS                   = (Hint)"SDL_AUDIO_INCLUDE_MONITORS";
-const Hint AUTO_UPDATE_JOYSTICKS                    = (Hint)"SDL_AUTO_UPDATE_JOYSTICKS";
-const Hint AUTO_UPDATE_SENSORS                      = (Hint)"SDL_AUTO_UPDATE_SENSORS";
-const Hint BMP_SAVE_LEGACY_FORMAT                   = (Hint)"SDL_BMP_SAVE_LEGACY_FORMAT";
-const Hint CAMERA_DRIVER                            = (Hint)"SDL_CAMERA_DRIVER";
-const Hint CPU_FEATURE_MASK                         = (Hint)"SDL_CPU_FEATURE_MASK";
-const Hint JOYSTICK_DIRECTINPUT                     = (Hint)"SDL_JOYSTICK_DIRECTINPUT";
-const Hint FILE_DIALOG_DRIVER                       = (Hint)"SDL_FILE_DIALOG_DRIVER";
-const Hint DISPLAY_USABLE_BOUNDS                    = (Hint)"SDL_DISPLAY_USABLE_BOUNDS";
-const Hint EMSCRIPTEN_ASYNCIFY                      = (Hint)"SDL_EMSCRIPTEN_ASYNCIFY";
-const Hint EMSCRIPTEN_CANVAS_SELECTOR               = (Hint)"SDL_EMSCRIPTEN_CANVAS_SELECTOR";
-const Hint EMSCRIPTEN_KEYBOARD_ELEMENT              = (Hint)"SDL_EMSCRIPTEN_KEYBOARD_ELEMENT";
-const Hint ENABLE_SCREEN_KEYBOARD                   = (Hint)"SDL_ENABLE_SCREEN_KEYBOARD";
-const Hint EVDEV_DEVICES                            = (Hint)"SDL_EVDEV_DEVICES";
-const Hint EVENT_LOGGING                            = (Hint)"SDL_EVENT_LOGGING";
-const Hint FORCE_RAISEWINDOW                        = (Hint)"SDL_FORCE_RAISEWINDOW";
-const Hint FRAMEBUFFER_ACCELERATION                 = (Hint)"SDL_FRAMEBUFFER_ACCELERATION";
-const Hint GAMECONTROLLERCONFIG                     = (Hint)"SDL_GAMECONTROLLERCONFIG";
-const Hint GAMECONTROLLERCONFIG_FILE                = (Hint)"SDL_GAMECONTROLLERCONFIG_FILE";
-const Hint GAMECONTROLLERTYPE                       = (Hint)"SDL_GAMECONTROLLERTYPE";
-const Hint GAMECONTROLLER_IGNORE_DEVICES            = (Hint)"SDL_GAMECONTROLLER_IGNORE_DEVICES";
-const Hint GAMECONTROLLER_IGNORE_DEVICES_EXCEPT     = (Hint)"SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT";
-const Hint GAMECONTROLLER_SENSOR_FUSION             = (Hint)"SDL_GAMECONTROLLER_SENSOR_FUSION";
-const Hint GDK_TEXTINPUT_DEFAULT_TEXT               = (Hint)"SDL_GDK_TEXTINPUT_DEFAULT_TEXT";
-const Hint GDK_TEXTINPUT_DESCRIPTION                = (Hint)"SDL_GDK_TEXTINPUT_DESCRIPTION";
-const Hint GDK_TEXTINPUT_MAX_LENGTH                 = (Hint)"SDL_GDK_TEXTINPUT_MAX_LENGTH";
-const Hint GDK_TEXTINPUT_SCOPE                      = (Hint)"SDL_GDK_TEXTINPUT_SCOPE";
-const Hint GDK_TEXTINPUT_TITLE                      = (Hint)"SDL_GDK_TEXTINPUT_TITLE";
-const Hint HIDAPI_LIBUSB                            = (Hint)"SDL_HIDAPI_LIBUSB";
-const Hint HIDAPI_LIBUSB_WHITELIST                  = (Hint)"SDL_HIDAPI_LIBUSB_WHITELIST";
-const Hint HIDAPI_UDEV                              = (Hint)"SDL_HIDAPI_UDEV";
-const Hint HIDAPI_ENUMERATE_ONLY_CONTROLLERS        = (Hint)"SDL_HIDAPI_ENUMERATE_ONLY_CONTROLLERS";
-const Hint HIDAPI_IGNORE_DEVICES                    = (Hint)"SDL_HIDAPI_IGNORE_DEVICES";
-const Hint IME_IMPLEMENTED_UI                       = (Hint)"SDL_IME_IMPLEMENTED_UI";
-const Hint IOS_HIDE_HOME_INDICATOR                  = (Hint)"SDL_IOS_HIDE_HOME_INDICATOR";
-const Hint JOYSTICK_ALLOW_BACKGROUND_EVENTS         = (Hint)"SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS";
-const Hint JOYSTICK_ARCADESTICK_DEVICES             = (Hint)"SDL_JOYSTICK_ARCADESTICK_DEVICES";
-const Hint JOYSTICK_ARCADESTICK_DEVICES_EXCLUDED    = (Hint)"SDL_JOYSTICK_ARCADESTICK_DEVICES_EXCLUDED";
-const Hint JOYSTICK_BLACKLIST_DEVICES               = (Hint)"SDL_JOYSTICK_BLACKLIST_DEVICES";
-const Hint JOYSTICK_BLACKLIST_DEVICES_EXCLUDED      = (Hint)"SDL_JOYSTICK_BLACKLIST_DEVICES_EXCLUDED";
-const Hint JOYSTICK_DEVICE                          = (Hint)"SDL_JOYSTICK_DEVICE";
-const Hint JOYSTICK_FLIGHTSTICK_DEVICES             = (Hint)"SDL_JOYSTICK_FLIGHTSTICK_DEVICES";
-const Hint JOYSTICK_FLIGHTSTICK_DEVICES_EXCLUDED    = (Hint)"SDL_JOYSTICK_FLIGHTSTICK_DEVICES_EXCLUDED";
-const Hint JOYSTICK_GAMEINPUT                       = (Hint)"SDL_JOYSTICK_GAMEINPUT";
-const Hint JOYSTICK_GAMECUBE_DEVICES                = (Hint)"SDL_JOYSTICK_GAMECUBE_DEVICES";
-const Hint JOYSTICK_GAMECUBE_DEVICES_EXCLUDED       = (Hint)"SDL_JOYSTICK_GAMECUBE_DEVICES_EXCLUDED";
-const Hint JOYSTICK_HIDAPI                          = (Hint)"SDL_JOYSTICK_HIDAPI";
-const Hint JOYSTICK_HIDAPI_COMBINE_JOY_CONS         = (Hint)"SDL_JOYSTICK_HIDAPI_COMBINE_JOY_CONS";
-const Hint JOYSTICK_HIDAPI_GAMECUBE                 = (Hint)"SDL_JOYSTICK_HIDAPI_GAMECUBE";
-const Hint JOYSTICK_HIDAPI_GAMECUBE_RUMBLE_BRAKE    = (Hint)"SDL_JOYSTICK_HIDAPI_GAMECUBE_RUMBLE_BRAKE";
-const Hint JOYSTICK_HIDAPI_JOY_CONS                 = (Hint)"SDL_JOYSTICK_HIDAPI_JOY_CONS";
-const Hint JOYSTICK_HIDAPI_JOYCON_HOME_LED          = (Hint)"SDL_JOYSTICK_HIDAPI_JOYCON_HOME_LED";
-const Hint JOYSTICK_HIDAPI_LUNA                     = (Hint)"SDL_JOYSTICK_HIDAPI_LUNA";
-const Hint JOYSTICK_HIDAPI_NINTENDO_CLASSIC         = (Hint)"SDL_JOYSTICK_HIDAPI_NINTENDO_CLASSIC";
-const Hint JOYSTICK_HIDAPI_PS3                      = (Hint)"SDL_JOYSTICK_HIDAPI_PS3";
-const Hint JOYSTICK_HIDAPI_PS3_SIXAXIS_DRIVER       = (Hint)"SDL_JOYSTICK_HIDAPI_PS3_SIXAXIS_DRIVER";
-const Hint JOYSTICK_HIDAPI_PS4                      = (Hint)"SDL_JOYSTICK_HIDAPI_PS4";
-const Hint JOYSTICK_HIDAPI_PS4_REPORT_INTERVAL      = (Hint)"SDL_JOYSTICK_HIDAPI_PS4_REPORT_INTERVAL";
-const Hint JOYSTICK_HIDAPI_PS4_RUMBLE               = (Hint)"SDL_JOYSTICK_HIDAPI_PS4_RUMBLE";
-const Hint JOYSTICK_HIDAPI_PS5                      = (Hint)"SDL_JOYSTICK_HIDAPI_PS5";
-const Hint JOYSTICK_HIDAPI_PS5_PLAYER_LED           = (Hint)"SDL_JOYSTICK_HIDAPI_PS5_PLAYER_LED";
-const Hint JOYSTICK_HIDAPI_PS5_RUMBLE               = (Hint)"SDL_JOYSTICK_HIDAPI_PS5_RUMBLE";
-const Hint JOYSTICK_HIDAPI_SHIELD                   = (Hint)"SDL_JOYSTICK_HIDAPI_SHIELD";
-const Hint JOYSTICK_HIDAPI_STADIA                   = (Hint)"SDL_JOYSTICK_HIDAPI_STADIA";
-const Hint JOYSTICK_HIDAPI_STEAM                    = (Hint)"SDL_JOYSTICK_HIDAPI_STEAM";
-const Hint JOYSTICK_HIDAPI_STEAMDECK                = (Hint)"SDL_JOYSTICK_HIDAPI_STEAMDECK";
-const Hint JOYSTICK_HIDAPI_SWITCH                   = (Hint)"SDL_JOYSTICK_HIDAPI_SWITCH";
-const Hint JOYSTICK_HIDAPI_SWITCH_HOME_LED          = (Hint)"SDL_JOYSTICK_HIDAPI_SWITCH_HOME_LED";
-const Hint JOYSTICK_HIDAPI_SWITCH_PLAYER_LED        = (Hint)"SDL_JOYSTICK_HIDAPI_SWITCH_PLAYER_LED";
-const Hint JOYSTICK_HIDAPI_VERTICAL_JOY_CONS        = (Hint)"SDL_JOYSTICK_HIDAPI_VERTICAL_JOY_CONS";
-const Hint JOYSTICK_HIDAPI_WII                      = (Hint)"SDL_JOYSTICK_HIDAPI_WII";
-const Hint JOYSTICK_HIDAPI_WII_PLAYER_LED           = (Hint)"SDL_JOYSTICK_HIDAPI_WII_PLAYER_LED";
-const Hint JOYSTICK_HIDAPI_XBOX                     = (Hint)"SDL_JOYSTICK_HIDAPI_XBOX";
-const Hint JOYSTICK_HIDAPI_XBOX_360                 = (Hint)"SDL_JOYSTICK_HIDAPI_XBOX_360";
-const Hint JOYSTICK_HIDAPI_XBOX_360_PLAYER_LED      = (Hint)"SDL_JOYSTICK_HIDAPI_XBOX_360_PLAYER_LED";
-const Hint JOYSTICK_HIDAPI_XBOX_360_WIRELESS        = (Hint)"SDL_JOYSTICK_HIDAPI_XBOX_360_WIRELESS";
-const Hint JOYSTICK_HIDAPI_XBOX_ONE                 = (Hint)"SDL_JOYSTICK_HIDAPI_XBOX_ONE";
-const Hint JOYSTICK_HIDAPI_XBOX_ONE_HOME_LED        = (Hint)"SDL_JOYSTICK_HIDAPI_XBOX_ONE_HOME_LED";
-const Hint JOYSTICK_IOKIT                           = (Hint)"SDL_JOYSTICK_IOKIT";
-const Hint JOYSTICK_LINUX_CLASSIC                   = (Hint)"SDL_JOYSTICK_LINUX_CLASSIC";
-const Hint JOYSTICK_LINUX_DEADZONES                 = (Hint)"SDL_JOYSTICK_LINUX_DEADZONES";
-const Hint JOYSTICK_LINUX_DIGITAL_HATS              = (Hint)"SDL_JOYSTICK_LINUX_DIGITAL_HATS";
-const Hint JOYSTICK_LINUX_HAT_DEADZONES             = (Hint)"SDL_JOYSTICK_LINUX_HAT_DEADZONES";
-const Hint JOYSTICK_MFI                             = (Hint)"SDL_JOYSTICK_MFI";
-const Hint JOYSTICK_RAWINPUT                        = (Hint)"SDL_JOYSTICK_RAWINPUT";
-const Hint JOYSTICK_RAWINPUT_CORRELATE_XINPUT       = (Hint)"SDL_JOYSTICK_RAWINPUT_CORRELATE_XINPUT";
-const Hint JOYSTICK_ROG_CHAKRAM                     = (Hint)"SDL_JOYSTICK_ROG_CHAKRAM";
-const Hint JOYSTICK_THREAD                          = (Hint)"SDL_JOYSTICK_THREAD";
-const Hint JOYSTICK_THROTTLE_DEVICES                = (Hint)"SDL_JOYSTICK_THROTTLE_DEVICES";
-const Hint JOYSTICK_THROTTLE_DEVICES_EXCLUDED       = (Hint)"SDL_JOYSTICK_THROTTLE_DEVICES_EXCLUDED";
-const Hint JOYSTICK_WGI                             = (Hint)"SDL_JOYSTICK_WGI";
-const Hint JOYSTICK_WHEEL_DEVICES                   = (Hint)"SDL_JOYSTICK_WHEEL_DEVICES";
-const Hint JOYSTICK_WHEEL_DEVICES_EXCLUDED          = (Hint)"SDL_JOYSTICK_WHEEL_DEVICES_EXCLUDED";
-const Hint JOYSTICK_ZERO_CENTERED_DEVICES           = (Hint)"SDL_JOYSTICK_ZERO_CENTERED_DEVICES";
-const Hint KEYCODE_OPTIONS                          = (Hint)"SDL_KEYCODE_OPTIONS";
-const Hint KMSDRM_DEVICE_INDEX                      = (Hint)"SDL_KMSDRM_DEVICE_INDEX";
-const Hint KMSDRM_REQUIRE_DRM_MASTER                = (Hint)"SDL_KMSDRM_REQUIRE_DRM_MASTER";
-const Hint LOGGING                                  = (Hint)"SDL_LOGGING";
-const Hint MAC_BACKGROUND_APP                       = (Hint)"SDL_MAC_BACKGROUND_APP";
-const Hint MAC_CTRL_CLICK_EMULATE_RIGHT_CLICK       = (Hint)"SDL_MAC_CTRL_CLICK_EMULATE_RIGHT_CLICK";
-const Hint MAC_OPENGL_ASYNC_DISPATCH                = (Hint)"SDL_MAC_OPENGL_ASYNC_DISPATCH";
-const Hint MAIN_CALLBACK_RATE                       = (Hint)"SDL_MAIN_CALLBACK_RATE";
-const Hint MOUSE_AUTO_CAPTURE                       = (Hint)"SDL_MOUSE_AUTO_CAPTURE";
-const Hint MOUSE_DOUBLE_CLICK_RADIUS                = (Hint)"SDL_MOUSE_DOUBLE_CLICK_RADIUS";
-const Hint MOUSE_DOUBLE_CLICK_TIME                  = (Hint)"SDL_MOUSE_DOUBLE_CLICK_TIME";
-const Hint MOUSE_EMULATE_WARP_WITH_RELATIVE         = (Hint)"SDL_MOUSE_EMULATE_WARP_WITH_RELATIVE";
-const Hint MOUSE_FOCUS_CLICKTHROUGH                 = (Hint)"SDL_MOUSE_FOCUS_CLICKTHROUGH";
-const Hint MOUSE_NORMAL_SPEED_SCALE                 = (Hint)"SDL_MOUSE_NORMAL_SPEED_SCALE";
-const Hint MOUSE_RELATIVE_MODE_CENTER               = (Hint)"SDL_MOUSE_RELATIVE_MODE_CENTER";
-const Hint MOUSE_RELATIVE_MODE_WARP                 = (Hint)"SDL_MOUSE_RELATIVE_MODE_WARP";
-const Hint MOUSE_RELATIVE_SPEED_SCALE               = (Hint)"SDL_MOUSE_RELATIVE_SPEED_SCALE";
-const Hint MOUSE_RELATIVE_SYSTEM_SCALE              = (Hint)"SDL_MOUSE_RELATIVE_SYSTEM_SCALE";
-const Hint MOUSE_RELATIVE_WARP_MOTION               = (Hint)"SDL_MOUSE_RELATIVE_WARP_MOTION";
-const Hint MOUSE_RELATIVE_CURSOR_VISIBLE            = (Hint)"SDL_MOUSE_RELATIVE_CURSOR_VISIBLE";
-const Hint MOUSE_RELATIVE_CLIP_INTERVAL             = (Hint)"SDL_MOUSE_RELATIVE_CLIP_INTERVAL";
-const Hint MOUSE_TOUCH_EVENTS                       = (Hint)"SDL_MOUSE_TOUCH_EVENTS";
-const Hint MUTE_CONSOLE_KEYBOARD                    = (Hint)"SDL_MUTE_CONSOLE_KEYBOARD";
-const Hint NO_SIGNAL_HANDLERS                       = (Hint)"SDL_NO_SIGNAL_HANDLERS";
-const Hint OPENGL_LIBRARY                           = (Hint)"SDL_OPENGL_LIBRARY";
-const Hint OPENGL_ES_DRIVER                         = (Hint)"SDL_OPENGL_ES_DRIVER";
-const Hint ORIENTATIONS                             = (Hint)"SDL_ORIENTATIONS";
-const Hint PEN_DELAY_MOUSE_BUTTON                   = (Hint)"SDL_PEN_DELAY_MOUSE_BUTTON";
-const Hint PEN_NOT_MOUSE                            = (Hint)"SDL_PEN_NOT_MOUSE";
-const Hint POLL_SENTINEL                            = (Hint)"SDL_POLL_SENTINEL";
-const Hint PREFERRED_LOCALES                        = (Hint)"SDL_PREFERRED_LOCALES";
-const Hint QUIT_ON_LAST_WINDOW_CLOSE                = (Hint)"SDL_QUIT_ON_LAST_WINDOW_CLOSE";
-const Hint RENDER_DIRECT3D_THREADSAFE               = (Hint)"SDL_RENDER_DIRECT3D_THREADSAFE";
-const Hint RENDER_DIRECT3D11_DEBUG                  = (Hint)"SDL_RENDER_DIRECT3D11_DEBUG";
-const Hint RENDER_VULKAN_DEBUG                      = (Hint)"SDL_RENDER_VULKAN_DEBUG";
-const Hint RENDER_DRIVER                            = (Hint)"SDL_RENDER_DRIVER";
-const Hint RENDER_LINE_METHOD                       = (Hint)"SDL_RENDER_LINE_METHOD";
-const Hint RENDER_METAL_PREFER_LOW_POWER_DEVICE     = (Hint)"SDL_RENDER_METAL_PREFER_LOW_POWER_DEVICE";
-const Hint RENDER_VSYNC                             = (Hint)"SDL_RENDER_VSYNC";
-const Hint RETURN_KEY_HIDES_IME                     = (Hint)"SDL_RETURN_KEY_HIDES_IME";
-const Hint ROG_GAMEPAD_MICE                         = (Hint)"SDL_ROG_GAMEPAD_MICE";
-const Hint ROG_GAMEPAD_MICE_EXCLUDED                = (Hint)"SDL_ROG_GAMEPAD_MICE_EXCLUDED";
-const Hint RPI_VIDEO_LAYER                          = (Hint)"SDL_RPI_VIDEO_LAYER";
-const Hint SCREENSAVER_INHIBIT_ACTIVITY_NAME        = (Hint)"SDL_SCREENSAVER_INHIBIT_ACTIVITY_NAME";
-const Hint SHUTDOWN_DBUS_ON_QUIT                    = (Hint)"SDL_SHUTDOWN_DBUS_ON_QUIT";
-const Hint STORAGE_TITLE_DRIVER                     = (Hint)"SDL_STORAGE_TITLE_DRIVER";
-const Hint STORAGE_USER_DRIVER                      = (Hint)"SDL_STORAGE_USER_DRIVER";
-const Hint THREAD_FORCE_REALTIME_TIME_CRITICAL      = (Hint)"SDL_THREAD_FORCE_REALTIME_TIME_CRITICAL";
-const Hint THREAD_PRIORITY_POLICY                   = (Hint)"SDL_THREAD_PRIORITY_POLICY";
-const Hint TIMER_RESOLUTION                         = (Hint)"SDL_TIMER_RESOLUTION";
-const Hint TOUCH_MOUSE_EVENTS                       = (Hint)"SDL_TOUCH_MOUSE_EVENTS";
-const Hint TRACKPAD_IS_TOUCH_ONLY                   = (Hint)"SDL_TRACKPAD_IS_TOUCH_ONLY";
-const Hint TV_REMOTE_AS_JOYSTICK                    = (Hint)"SDL_TV_REMOTE_AS_JOYSTICK";
-const Hint VIDEO_ALLOW_SCREENSAVER                  = (Hint)"SDL_VIDEO_ALLOW_SCREENSAVER";
-const Hint VIDEO_DOUBLE_BUFFER                      = (Hint)"SDL_VIDEO_DOUBLE_BUFFER";
-const Hint VIDEO_DRIVER                             = (Hint)"SDL_VIDEO_DRIVER";
-const Hint VIDEO_DUMMY_SAVE_FRAMES                  = (Hint)"SDL_VIDEO_DUMMY_SAVE_FRAMES";
-const Hint VIDEO_EGL_ALLOW_GETDISPLAY_FALLBACK      = (Hint)"SDL_VIDEO_EGL_ALLOW_GETDISPLAY_FALLBACK";
-const Hint VIDEO_FORCE_EGL                          = (Hint)"SDL_VIDEO_FORCE_EGL";
-const Hint VIDEO_MAC_FULLSCREEN_SPACES              = (Hint)"SDL_VIDEO_MAC_FULLSCREEN_SPACES";
-const Hint VIDEO_MINIMIZE_ON_FOCUS_LOSS             = (Hint)"SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS";
-const Hint VIDEO_OFFSCREEN_SAVE_FRAMES              = (Hint)"SDL_VIDEO_OFFSCREEN_SAVE_FRAMES";
-const Hint VIDEO_SYNC_WINDOW_OPERATIONS             = (Hint)"SDL_VIDEO_SYNC_WINDOW_OPERATIONS";
-const Hint VIDEO_WAYLAND_ALLOW_LIBDECOR             = (Hint)"SDL_VIDEO_WAYLAND_ALLOW_LIBDECOR";
-const Hint VIDEO_WAYLAND_MODE_EMULATION             = (Hint)"SDL_VIDEO_WAYLAND_MODE_EMULATION";
-const Hint VIDEO_WAYLAND_MODE_SCALING               = (Hint)"SDL_VIDEO_WAYLAND_MODE_SCALING";
-const Hint VIDEO_WAYLAND_PREFER_LIBDECOR            = (Hint)"SDL_VIDEO_WAYLAND_PREFER_LIBDECOR";
-const Hint VIDEO_WAYLAND_SCALE_TO_DISPLAY           = (Hint)"SDL_VIDEO_WAYLAND_SCALE_TO_DISPLAY";
-const Hint VIDEO_WIN_D3DCOMPILER                    = (Hint)"SDL_VIDEO_WIN_D3DCOMPILER";
-const Hint VIDEO_X11_NET_WM_BYPASS_COMPOSITOR       = (Hint)"SDL_VIDEO_X11_NET_WM_BYPASS_COMPOSITOR";
-const Hint VIDEO_X11_NET_WM_PING                    = (Hint)"SDL_VIDEO_X11_NET_WM_PING";
-const Hint VIDEO_X11_NODIRECTCOLOR                  = (Hint)"SDL_VIDEO_X11_NODIRECTCOLOR";
-const Hint VIDEO_X11_SCALING_FACTOR                 = (Hint)"SDL_VIDEO_X11_SCALING_FACTOR";
-const Hint VIDEO_X11_VISUALID                       = (Hint)"SDL_VIDEO_X11_VISUALID";
-const Hint VIDEO_X11_WINDOW_VISUALID                = (Hint)"SDL_VIDEO_X11_WINDOW_VISUALID";
-const Hint VIDEO_X11_XRANDR                         = (Hint)"SDL_VIDEO_X11_XRANDR";
-const Hint VITA_ENABLE_BACK_TOUCH                   = (Hint)"SDL_VITA_ENABLE_BACK_TOUCH";
-const Hint VITA_ENABLE_FRONT_TOUCH                  = (Hint)"SDL_VITA_ENABLE_FRONT_TOUCH";
-const Hint VITA_MODULE_PATH                         = (Hint)"SDL_VITA_MODULE_PATH";
-const Hint VITA_PVR_INIT                            = (Hint)"SDL_VITA_PVR_INIT";
-const Hint VITA_RESOLUTION                          = (Hint)"SDL_VITA_RESOLUTION";
-const Hint VITA_PVR_OPENGL                          = (Hint)"SDL_VITA_PVR_OPENGL";
-const Hint VITA_TOUCH_MOUSE_DEVICE                  = (Hint)"SDL_VITA_TOUCH_MOUSE_DEVICE";
-const Hint VULKAN_DISPLAY                           = (Hint)"SDL_VULKAN_DISPLAY";
-const Hint VULKAN_LIBRARY                           = (Hint)"SDL_VULKAN_LIBRARY";
-const Hint WAVE_FACT_CHUNK                          = (Hint)"SDL_WAVE_FACT_CHUNK";
-const Hint WAVE_CHUNK_LIMIT                         = (Hint)"SDL_WAVE_CHUNK_LIMIT";
-const Hint WAVE_RIFF_CHUNK_SIZE                     = (Hint)"SDL_WAVE_RIFF_CHUNK_SIZE";
-const Hint WAVE_TRUNCATION                          = (Hint)"SDL_WAVE_TRUNCATION";
-const Hint WINDOW_ACTIVATE_WHEN_RAISED              = (Hint)"SDL_WINDOW_ACTIVATE_WHEN_RAISED";
-const Hint WINDOW_ACTIVATE_WHEN_SHOWN               = (Hint)"SDL_WINDOW_ACTIVATE_WHEN_SHOWN";
-const Hint WINDOW_ALLOW_TOPMOST                     = (Hint)"SDL_WINDOW_ALLOW_TOPMOST";
-const Hint WINDOW_FRAME_USABLE_WHILE_CURSOR_HIDDEN  = (Hint)"SDL_WINDOW_FRAME_USABLE_WHILE_CURSOR_HIDDEN";
-const Hint WINDOWS_CLOSE_ON_ALT_F4                  = (Hint)"SDL_WINDOWS_CLOSE_ON_ALT_F4";
-const Hint WINDOWS_ENABLE_MENU_MNEMONICS            = (Hint)"SDL_WINDOWS_ENABLE_MENU_MNEMONICS";
-const Hint WINDOWS_ENABLE_MESSAGELOOP               = (Hint)"SDL_WINDOWS_ENABLE_MESSAGELOOP";
-const Hint WINDOWS_GAMEINPUT                        = (Hint)"SDL_WINDOWS_GAMEINPUT";
-const Hint WINDOWS_RAW_KEYBOARD                     = (Hint)"SDL_WINDOWS_RAW_KEYBOARD";
-const Hint WINDOWS_FORCE_SEMAPHORE_KERNEL           = (Hint)"SDL_WINDOWS_FORCE_SEMAPHORE_KERNEL";
-const Hint WINDOWS_INTRESOURCE_ICON                 = (Hint)"SDL_WINDOWS_INTRESOURCE_ICON";
-const Hint WINDOWS_INTRESOURCE_ICON_SMALL           = (Hint)"SDL_WINDOWS_INTRESOURCE_ICON_SMALL";
-const Hint WINDOWS_USE_D3D9EX                       = (Hint)"SDL_WINDOWS_USE_D3D9EX";
-const Hint WINDOWS_ERASE_BACKGROUND_MODE            = (Hint)"SDL_WINDOWS_ERASE_BACKGROUND_MODE";
-const Hint WINRT_HANDLE_BACK_BUTTON                 = (Hint)"SDL_WINRT_HANDLE_BACK_BUTTON";
-const Hint WINRT_PRIVACY_POLICY_LABEL               = (Hint)"SDL_WINRT_PRIVACY_POLICY_LABEL";
-const Hint WINRT_PRIVACY_POLICY_URL                 = (Hint)"SDL_WINRT_PRIVACY_POLICY_URL";
-const Hint X11_FORCE_OVERRIDE_REDIRECT              = (Hint)"SDL_X11_FORCE_OVERRIDE_REDIRECT";
-const Hint X11_WINDOW_TYPE                          = (Hint)"SDL_X11_WINDOW_TYPE";
-const Hint X11_XCB_LIBRARY                          = (Hint)"SDL_X11_XCB_LIBRARY";
-const Hint XINPUT_ENABLED                           = (Hint)"SDL_XINPUT_ENABLED";
+constset Hint : char*
+{
+    ALLOW_ALT_TAB_WHILE_GRABBED              = "SDL_ALLOW_ALT_TAB_WHILE_GRABBED",
+    ANDROID_ALLOW_RECREATE_ACTIVITY          = "SDL_ANDROID_ALLOW_RECREATE_ACTIVITY",
+    ANDROID_BLOCK_ON_PAUSE                   = "SDL_ANDROID_BLOCK_ON_PAUSE",
+    ANDROID_TRAP_BACK_BUTTON                 = "SDL_ANDROID_TRAP_BACK_BUTTON",
+    APP_ID                                   = "SDL_APP_ID",
+    APP_NAME                                 = "SDL_APP_NAME",
+    APPLE_TV_CONTROLLER_UI_EVENTS            = "SDL_APPLE_TV_CONTROLLER_UI_EVENTS",
+    APPLE_TV_REMOTE_ALLOW_ROTATION           = "SDL_APPLE_TV_REMOTE_ALLOW_ROTATION",
+    AUDIO_ALSA_DEFAULT_DEVICE                = "SDL_AUDIO_ALSA_DEFAULT_DEVICE",
+    AUDIO_CATEGORY                           = "SDL_AUDIO_CATEGORY",
+    AUDIO_CHANNELS                           = "SDL_AUDIO_CHANNELS",
+    AUDIO_DEVICE_APP_ICON_NAME               = "SDL_AUDIO_DEVICE_APP_ICON_NAME",
+    AUDIO_DEVICE_SAMPLE_FRAMES               = "SDL_AUDIO_DEVICE_SAMPLE_FRAMES",
+    AUDIO_DEVICE_STREAM_NAME                 = "SDL_AUDIO_DEVICE_STREAM_NAME",
+    AUDIO_DEVICE_STREAM_ROLE                 = "SDL_AUDIO_DEVICE_STREAM_ROLE",
+    AUDIO_DISK_INPUT_FILE                    = "SDL_AUDIO_DISK_INPUT_FILE",
+    AUDIO_DISK_OUTPUT_FILE                   = "SDL_AUDIO_DISK_OUTPUT_FILE",
+    AUDIO_DISK_TIMESCALE                     = "SDL_AUDIO_DISK_TIMESCALE",
+    AUDIO_DRIVER                             = "SDL_AUDIO_DRIVER",
+    AUDIO_DUMMY_TIMESCALE                    = "SDL_AUDIO_DUMMY_TIMESCALE",
+    AUDIO_FORMAT                             = "SDL_AUDIO_FORMAT",
+    AUDIO_FREQUENCY                          = "SDL_AUDIO_FREQUENCY",
+    AUDIO_INCLUDE_MONITORS                   = "SDL_AUDIO_INCLUDE_MONITORS",
+    AUTO_UPDATE_JOYSTICKS                    = "SDL_AUTO_UPDATE_JOYSTICKS",
+    AUTO_UPDATE_SENSORS                      = "SDL_AUTO_UPDATE_SENSORS",
+    BMP_SAVE_LEGACY_FORMAT                   = "SDL_BMP_SAVE_LEGACY_FORMAT",
+    CAMERA_DRIVER                            = "SDL_CAMERA_DRIVER",
+    CPU_FEATURE_MASK                         = "SDL_CPU_FEATURE_MASK",
+    JOYSTICK_DIRECTINPUT                     = "SDL_JOYSTICK_DIRECTINPUT",
+    FILE_DIALOG_DRIVER                       = "SDL_FILE_DIALOG_DRIVER",
+    DISPLAY_USABLE_BOUNDS                    = "SDL_DISPLAY_USABLE_BOUNDS",
+    EMSCRIPTEN_ASYNCIFY                      = "SDL_EMSCRIPTEN_ASYNCIFY",
+    EMSCRIPTEN_CANVAS_SELECTOR               = "SDL_EMSCRIPTEN_CANVAS_SELECTOR",
+    EMSCRIPTEN_KEYBOARD_ELEMENT              = "SDL_EMSCRIPTEN_KEYBOARD_ELEMENT",
+    ENABLE_SCREEN_KEYBOARD                   = "SDL_ENABLE_SCREEN_KEYBOARD",
+    EVDEV_DEVICES                            = "SDL_EVDEV_DEVICES",
+    EVENT_LOGGING                            = "SDL_EVENT_LOGGING",
+    FORCE_RAISEWINDOW                        = "SDL_FORCE_RAISEWINDOW",
+    FRAMEBUFFER_ACCELERATION                 = "SDL_FRAMEBUFFER_ACCELERATION",
+    GAMECONTROLLERCONFIG                     = "SDL_GAMECONTROLLERCONFIG",
+    GAMECONTROLLERCONFIG_FILE                = "SDL_GAMECONTROLLERCONFIG_FILE",
+    GAMECONTROLLERTYPE                       = "SDL_GAMECONTROLLERTYPE",
+    GAMECONTROLLER_IGNORE_DEVICES            = "SDL_GAMECONTROLLER_IGNORE_DEVICES",
+    GAMECONTROLLER_IGNORE_DEVICES_EXCEPT     = "SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT",
+    GAMECONTROLLER_SENSOR_FUSION             = "SDL_GAMECONTROLLER_SENSOR_FUSION",
+    GDK_TEXTINPUT_DEFAULT_TEXT               = "SDL_GDK_TEXTINPUT_DEFAULT_TEXT",
+    GDK_TEXTINPUT_DESCRIPTION                = "SDL_GDK_TEXTINPUT_DESCRIPTION",
+    GDK_TEXTINPUT_MAX_LENGTH                 = "SDL_GDK_TEXTINPUT_MAX_LENGTH",
+    GDK_TEXTINPUT_SCOPE                      = "SDL_GDK_TEXTINPUT_SCOPE",
+    GDK_TEXTINPUT_TITLE                      = "SDL_GDK_TEXTINPUT_TITLE",
+    HIDAPI_LIBUSB                            = "SDL_HIDAPI_LIBUSB",
+    HIDAPI_LIBUSB_WHITELIST                  = "SDL_HIDAPI_LIBUSB_WHITELIST",
+    HIDAPI_UDEV                              = "SDL_HIDAPI_UDEV",
+    HIDAPI_ENUMERATE_ONLY_CONTROLLERS        = "SDL_HIDAPI_ENUMERATE_ONLY_CONTROLLERS",
+    HIDAPI_IGNORE_DEVICES                    = "SDL_HIDAPI_IGNORE_DEVICES",
+    IME_IMPLEMENTED_UI                       = "SDL_IME_IMPLEMENTED_UI",
+    IOS_HIDE_HOME_INDICATOR                  = "SDL_IOS_HIDE_HOME_INDICATOR",
+    JOYSTICK_ALLOW_BACKGROUND_EVENTS         = "SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS",
+    JOYSTICK_ARCADESTICK_DEVICES             = "SDL_JOYSTICK_ARCADESTICK_DEVICES",
+    JOYSTICK_ARCADESTICK_DEVICES_EXCLUDED    = "SDL_JOYSTICK_ARCADESTICK_DEVICES_EXCLUDED",
+    JOYSTICK_BLACKLIST_DEVICES               = "SDL_JOYSTICK_BLACKLIST_DEVICES",
+    JOYSTICK_BLACKLIST_DEVICES_EXCLUDED      = "SDL_JOYSTICK_BLACKLIST_DEVICES_EXCLUDED",
+    JOYSTICK_DEVICE                          = "SDL_JOYSTICK_DEVICE",
+    JOYSTICK_FLIGHTSTICK_DEVICES             = "SDL_JOYSTICK_FLIGHTSTICK_DEVICES",
+    JOYSTICK_FLIGHTSTICK_DEVICES_EXCLUDED    = "SDL_JOYSTICK_FLIGHTSTICK_DEVICES_EXCLUDED",
+    JOYSTICK_GAMEINPUT                       = "SDL_JOYSTICK_GAMEINPUT",
+    JOYSTICK_GAMECUBE_DEVICES                = "SDL_JOYSTICK_GAMECUBE_DEVICES",
+    JOYSTICK_GAMECUBE_DEVICES_EXCLUDED       = "SDL_JOYSTICK_GAMECUBE_DEVICES_EXCLUDED",
+    JOYSTICK_HIDAPI                          = "SDL_JOYSTICK_HIDAPI",
+    JOYSTICK_HIDAPI_COMBINE_JOY_CONS         = "SDL_JOYSTICK_HIDAPI_COMBINE_JOY_CONS",
+    JOYSTICK_HIDAPI_GAMECUBE                 = "SDL_JOYSTICK_HIDAPI_GAMECUBE",
+    JOYSTICK_HIDAPI_GAMECUBE_RUMBLE_BRAKE    = "SDL_JOYSTICK_HIDAPI_GAMECUBE_RUMBLE_BRAKE",
+    JOYSTICK_HIDAPI_JOY_CONS                 = "SDL_JOYSTICK_HIDAPI_JOY_CONS",
+    JOYSTICK_HIDAPI_JOYCON_HOME_LED          = "SDL_JOYSTICK_HIDAPI_JOYCON_HOME_LED",
+    JOYSTICK_HIDAPI_LUNA                     = "SDL_JOYSTICK_HIDAPI_LUNA",
+    JOYSTICK_HIDAPI_NINTENDO_CLASSIC         = "SDL_JOYSTICK_HIDAPI_NINTENDO_CLASSIC",
+    JOYSTICK_HIDAPI_PS3                      = "SDL_JOYSTICK_HIDAPI_PS3",
+    JOYSTICK_HIDAPI_PS3_SIXAXIS_DRIVER       = "SDL_JOYSTICK_HIDAPI_PS3_SIXAXIS_DRIVER",
+    JOYSTICK_HIDAPI_PS4                      = "SDL_JOYSTICK_HIDAPI_PS4",
+    JOYSTICK_HIDAPI_PS4_REPORT_INTERVAL      = "SDL_JOYSTICK_HIDAPI_PS4_REPORT_INTERVAL",
+    JOYSTICK_HIDAPI_PS4_RUMBLE               = "SDL_JOYSTICK_HIDAPI_PS4_RUMBLE",
+    JOYSTICK_HIDAPI_PS5                      = "SDL_JOYSTICK_HIDAPI_PS5",
+    JOYSTICK_HIDAPI_PS5_PLAYER_LED           = "SDL_JOYSTICK_HIDAPI_PS5_PLAYER_LED",
+    JOYSTICK_HIDAPI_PS5_RUMBLE               = "SDL_JOYSTICK_HIDAPI_PS5_RUMBLE",
+    JOYSTICK_HIDAPI_SHIELD                   = "SDL_JOYSTICK_HIDAPI_SHIELD",
+    JOYSTICK_HIDAPI_STADIA                   = "SDL_JOYSTICK_HIDAPI_STADIA",
+    JOYSTICK_HIDAPI_STEAM                    = "SDL_JOYSTICK_HIDAPI_STEAM",
+    JOYSTICK_HIDAPI_STEAMDECK                = "SDL_JOYSTICK_HIDAPI_STEAMDECK",
+    JOYSTICK_HIDAPI_SWITCH                   = "SDL_JOYSTICK_HIDAPI_SWITCH",
+    JOYSTICK_HIDAPI_SWITCH_HOME_LED          = "SDL_JOYSTICK_HIDAPI_SWITCH_HOME_LED",
+    JOYSTICK_HIDAPI_SWITCH_PLAYER_LED        = "SDL_JOYSTICK_HIDAPI_SWITCH_PLAYER_LED",
+    JOYSTICK_HIDAPI_VERTICAL_JOY_CONS        = "SDL_JOYSTICK_HIDAPI_VERTICAL_JOY_CONS",
+    JOYSTICK_HIDAPI_WII                      = "SDL_JOYSTICK_HIDAPI_WII",
+    JOYSTICK_HIDAPI_WII_PLAYER_LED           = "SDL_JOYSTICK_HIDAPI_WII_PLAYER_LED",
+    JOYSTICK_HIDAPI_XBOX                     = "SDL_JOYSTICK_HIDAPI_XBOX",
+    JOYSTICK_HIDAPI_XBOX_360                 = "SDL_JOYSTICK_HIDAPI_XBOX_360",
+    JOYSTICK_HIDAPI_XBOX_360_PLAYER_LED      = "SDL_JOYSTICK_HIDAPI_XBOX_360_PLAYER_LED",
+    JOYSTICK_HIDAPI_XBOX_360_WIRELESS        = "SDL_JOYSTICK_HIDAPI_XBOX_360_WIRELESS",
+    JOYSTICK_HIDAPI_XBOX_ONE                 = "SDL_JOYSTICK_HIDAPI_XBOX_ONE",
+    JOYSTICK_HIDAPI_XBOX_ONE_HOME_LED        = "SDL_JOYSTICK_HIDAPI_XBOX_ONE_HOME_LED",
+    JOYSTICK_IOKIT                           = "SDL_JOYSTICK_IOKIT",
+    JOYSTICK_LINUX_CLASSIC                   = "SDL_JOYSTICK_LINUX_CLASSIC",
+    JOYSTICK_LINUX_DEADZONES                 = "SDL_JOYSTICK_LINUX_DEADZONES",
+    JOYSTICK_LINUX_DIGITAL_HATS              = "SDL_JOYSTICK_LINUX_DIGITAL_HATS",
+    JOYSTICK_LINUX_HAT_DEADZONES             = "SDL_JOYSTICK_LINUX_HAT_DEADZONES",
+    JOYSTICK_MFI                             = "SDL_JOYSTICK_MFI",
+    JOYSTICK_RAWINPUT                        = "SDL_JOYSTICK_RAWINPUT",
+    JOYSTICK_RAWINPUT_CORRELATE_XINPUT       = "SDL_JOYSTICK_RAWINPUT_CORRELATE_XINPUT",
+    JOYSTICK_ROG_CHAKRAM                     = "SDL_JOYSTICK_ROG_CHAKRAM",
+    JOYSTICK_THREAD                          = "SDL_JOYSTICK_THREAD",
+    JOYSTICK_THROTTLE_DEVICES                = "SDL_JOYSTICK_THROTTLE_DEVICES",
+    JOYSTICK_THROTTLE_DEVICES_EXCLUDED       = "SDL_JOYSTICK_THROTTLE_DEVICES_EXCLUDED",
+    JOYSTICK_WGI                             = "SDL_JOYSTICK_WGI",
+    JOYSTICK_WHEEL_DEVICES                   = "SDL_JOYSTICK_WHEEL_DEVICES",
+    JOYSTICK_WHEEL_DEVICES_EXCLUDED          = "SDL_JOYSTICK_WHEEL_DEVICES_EXCLUDED",
+    JOYSTICK_ZERO_CENTERED_DEVICES           = "SDL_JOYSTICK_ZERO_CENTERED_DEVICES",
+    KEYCODE_OPTIONS                          = "SDL_KEYCODE_OPTIONS",
+    KMSDRM_DEVICE_INDEX                      = "SDL_KMSDRM_DEVICE_INDEX",
+    KMSDRM_REQUIRE_DRM_MASTER                = "SDL_KMSDRM_REQUIRE_DRM_MASTER",
+    LOGGING                                  = "SDL_LOGGING",
+    MAC_BACKGROUND_APP                       = "SDL_MAC_BACKGROUND_APP",
+    MAC_CTRL_CLICK_EMULATE_RIGHT_CLICK       = "SDL_MAC_CTRL_CLICK_EMULATE_RIGHT_CLICK",
+    MAC_OPENGL_ASYNC_DISPATCH                = "SDL_MAC_OPENGL_ASYNC_DISPATCH",
+    MAIN_CALLBACK_RATE                       = "SDL_MAIN_CALLBACK_RATE",
+    MOUSE_AUTO_CAPTURE                       = "SDL_MOUSE_AUTO_CAPTURE",
+    MOUSE_DOUBLE_CLICK_RADIUS                = "SDL_MOUSE_DOUBLE_CLICK_RADIUS",
+    MOUSE_DOUBLE_CLICK_TIME                  = "SDL_MOUSE_DOUBLE_CLICK_TIME",
+    MOUSE_EMULATE_WARP_WITH_RELATIVE         = "SDL_MOUSE_EMULATE_WARP_WITH_RELATIVE",
+    MOUSE_FOCUS_CLICKTHROUGH                 = "SDL_MOUSE_FOCUS_CLICKTHROUGH",
+    MOUSE_NORMAL_SPEED_SCALE                 = "SDL_MOUSE_NORMAL_SPEED_SCALE",
+    MOUSE_RELATIVE_MODE_CENTER               = "SDL_MOUSE_RELATIVE_MODE_CENTER",
+    MOUSE_RELATIVE_MODE_WARP                 = "SDL_MOUSE_RELATIVE_MODE_WARP",
+    MOUSE_RELATIVE_SPEED_SCALE               = "SDL_MOUSE_RELATIVE_SPEED_SCALE",
+    MOUSE_RELATIVE_SYSTEM_SCALE              = "SDL_MOUSE_RELATIVE_SYSTEM_SCALE",
+    MOUSE_RELATIVE_WARP_MOTION               = "SDL_MOUSE_RELATIVE_WARP_MOTION",
+    MOUSE_RELATIVE_CURSOR_VISIBLE            = "SDL_MOUSE_RELATIVE_CURSOR_VISIBLE",
+    MOUSE_RELATIVE_CLIP_INTERVAL             = "SDL_MOUSE_RELATIVE_CLIP_INTERVAL",
+    MOUSE_TOUCH_EVENTS                       = "SDL_MOUSE_TOUCH_EVENTS",
+    MUTE_CONSOLE_KEYBOARD                    = "SDL_MUTE_CONSOLE_KEYBOARD",
+    NO_SIGNAL_HANDLERS                       = "SDL_NO_SIGNAL_HANDLERS",
+    OPENGL_LIBRARY                           = "SDL_OPENGL_LIBRARY",
+    OPENGL_ES_DRIVER                         = "SDL_OPENGL_ES_DRIVER",
+    ORIENTATIONS                             = "SDL_ORIENTATIONS",
+    PEN_DELAY_MOUSE_BUTTON                   = "SDL_PEN_DELAY_MOUSE_BUTTON",
+    PEN_NOT_MOUSE                            = "SDL_PEN_NOT_MOUSE",
+    POLL_SENTINEL                            = "SDL_POLL_SENTINEL",
+    PREFERRED_LOCALES                        = "SDL_PREFERRED_LOCALES",
+    QUIT_ON_LAST_WINDOW_CLOSE                = "SDL_QUIT_ON_LAST_WINDOW_CLOSE",
+    RENDER_DIRECT3D_THREADSAFE               = "SDL_RENDER_DIRECT3D_THREADSAFE",
+    RENDER_DIRECT3D11_DEBUG                  = "SDL_RENDER_DIRECT3D11_DEBUG",
+    RENDER_VULKAN_DEBUG                      = "SDL_RENDER_VULKAN_DEBUG",
+    RENDER_DRIVER                            = "SDL_RENDER_DRIVER",
+    RENDER_LINE_METHOD                       = "SDL_RENDER_LINE_METHOD",
+    RENDER_METAL_PREFER_LOW_POWER_DEVICE     = "SDL_RENDER_METAL_PREFER_LOW_POWER_DEVICE",
+    RENDER_VSYNC                             = "SDL_RENDER_VSYNC",
+    RETURN_KEY_HIDES_IME                     = "SDL_RETURN_KEY_HIDES_IME",
+    ROG_GAMEPAD_MICE                         = "SDL_ROG_GAMEPAD_MICE",
+    ROG_GAMEPAD_MICE_EXCLUDED                = "SDL_ROG_GAMEPAD_MICE_EXCLUDED",
+    RPI_VIDEO_LAYER                          = "SDL_RPI_VIDEO_LAYER",
+    SCREENSAVER_INHIBIT_ACTIVITY_NAME        = "SDL_SCREENSAVER_INHIBIT_ACTIVITY_NAME",
+    SHUTDOWN_DBUS_ON_QUIT                    = "SDL_SHUTDOWN_DBUS_ON_QUIT",
+    STORAGE_TITLE_DRIVER                     = "SDL_STORAGE_TITLE_DRIVER",
+    STORAGE_USER_DRIVER                      = "SDL_STORAGE_USER_DRIVER",
+    THREAD_FORCE_REALTIME_TIME_CRITICAL      = "SDL_THREAD_FORCE_REALTIME_TIME_CRITICAL",
+    THREAD_PRIORITY_POLICY                   = "SDL_THREAD_PRIORITY_POLICY",
+    TIMER_RESOLUTION                         = "SDL_TIMER_RESOLUTION",
+    TOUCH_MOUSE_EVENTS                       = "SDL_TOUCH_MOUSE_EVENTS",
+    TRACKPAD_IS_TOUCH_ONLY                   = "SDL_TRACKPAD_IS_TOUCH_ONLY",
+    TV_REMOTE_AS_JOYSTICK                    = "SDL_TV_REMOTE_AS_JOYSTICK",
+    VIDEO_ALLOW_SCREENSAVER                  = "SDL_VIDEO_ALLOW_SCREENSAVER",
+    VIDEO_DOUBLE_BUFFER                      = "SDL_VIDEO_DOUBLE_BUFFER",
+    VIDEO_DRIVER                             = "SDL_VIDEO_DRIVER",
+    VIDEO_DUMMY_SAVE_FRAMES                  = "SDL_VIDEO_DUMMY_SAVE_FRAMES",
+    VIDEO_EGL_ALLOW_GETDISPLAY_FALLBACK      = "SDL_VIDEO_EGL_ALLOW_GETDISPLAY_FALLBACK",
+    VIDEO_FORCE_EGL                          = "SDL_VIDEO_FORCE_EGL",
+    VIDEO_MAC_FULLSCREEN_SPACES              = "SDL_VIDEO_MAC_FULLSCREEN_SPACES",
+    VIDEO_MINIMIZE_ON_FOCUS_LOSS             = "SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS",
+    VIDEO_OFFSCREEN_SAVE_FRAMES              = "SDL_VIDEO_OFFSCREEN_SAVE_FRAMES",
+    VIDEO_SYNC_WINDOW_OPERATIONS             = "SDL_VIDEO_SYNC_WINDOW_OPERATIONS",
+    VIDEO_WAYLAND_ALLOW_LIBDECOR             = "SDL_VIDEO_WAYLAND_ALLOW_LIBDECOR",
+    VIDEO_WAYLAND_MODE_EMULATION             = "SDL_VIDEO_WAYLAND_MODE_EMULATION",
+    VIDEO_WAYLAND_MODE_SCALING               = "SDL_VIDEO_WAYLAND_MODE_SCALING",
+    VIDEO_WAYLAND_PREFER_LIBDECOR            = "SDL_VIDEO_WAYLAND_PREFER_LIBDECOR",
+    VIDEO_WAYLAND_SCALE_TO_DISPLAY           = "SDL_VIDEO_WAYLAND_SCALE_TO_DISPLAY",
+    VIDEO_WIN_D3DCOMPILER                    = "SDL_VIDEO_WIN_D3DCOMPILER",
+    VIDEO_X11_NET_WM_BYPASS_COMPOSITOR       = "SDL_VIDEO_X11_NET_WM_BYPASS_COMPOSITOR",
+    VIDEO_X11_NET_WM_PING                    = "SDL_VIDEO_X11_NET_WM_PING",
+    VIDEO_X11_NODIRECTCOLOR                  = "SDL_VIDEO_X11_NODIRECTCOLOR",
+    VIDEO_X11_SCALING_FACTOR                 = "SDL_VIDEO_X11_SCALING_FACTOR",
+    VIDEO_X11_VISUALID                       = "SDL_VIDEO_X11_VISUALID",
+    VIDEO_X11_WINDOW_VISUALID                = "SDL_VIDEO_X11_WINDOW_VISUALID",
+    VIDEO_X11_XRANDR                         = "SDL_VIDEO_X11_XRANDR",
+    VITA_ENABLE_BACK_TOUCH                   = "SDL_VITA_ENABLE_BACK_TOUCH",
+    VITA_ENABLE_FRONT_TOUCH                  = "SDL_VITA_ENABLE_FRONT_TOUCH",
+    VITA_MODULE_PATH                         = "SDL_VITA_MODULE_PATH",
+    VITA_PVR_INIT                            = "SDL_VITA_PVR_INIT",
+    VITA_RESOLUTION                          = "SDL_VITA_RESOLUTION",
+    VITA_PVR_OPENGL                          = "SDL_VITA_PVR_OPENGL",
+    VITA_TOUCH_MOUSE_DEVICE                  = "SDL_VITA_TOUCH_MOUSE_DEVICE",
+    VULKAN_DISPLAY                           = "SDL_VULKAN_DISPLAY",
+    VULKAN_LIBRARY                           = "SDL_VULKAN_LIBRARY",
+    WAVE_FACT_CHUNK                          = "SDL_WAVE_FACT_CHUNK",
+    WAVE_CHUNK_LIMIT                         = "SDL_WAVE_CHUNK_LIMIT",
+    WAVE_RIFF_CHUNK_SIZE                     = "SDL_WAVE_RIFF_CHUNK_SIZE",
+    WAVE_TRUNCATION                          = "SDL_WAVE_TRUNCATION",
+    WINDOW_ACTIVATE_WHEN_RAISED              = "SDL_WINDOW_ACTIVATE_WHEN_RAISED",
+    WINDOW_ACTIVATE_WHEN_SHOWN               = "SDL_WINDOW_ACTIVATE_WHEN_SHOWN",
+    WINDOW_ALLOW_TOPMOST                     = "SDL_WINDOW_ALLOW_TOPMOST",
+    WINDOW_FRAME_USABLE_WHILE_CURSOR_HIDDEN  = "SDL_WINDOW_FRAME_USABLE_WHILE_CURSOR_HIDDEN",
+    WINDOWS_CLOSE_ON_ALT_F4                  = "SDL_WINDOWS_CLOSE_ON_ALT_F4",
+    WINDOWS_ENABLE_MENU_MNEMONICS            = "SDL_WINDOWS_ENABLE_MENU_MNEMONICS",
+    WINDOWS_ENABLE_MESSAGELOOP               = "SDL_WINDOWS_ENABLE_MESSAGELOOP",
+    WINDOWS_GAMEINPUT                        = "SDL_WINDOWS_GAMEINPUT",
+    WINDOWS_RAW_KEYBOARD                     = "SDL_WINDOWS_RAW_KEYBOARD",
+    WINDOWS_FORCE_SEMAPHORE_KERNEL           = "SDL_WINDOWS_FORCE_SEMAPHORE_KERNEL",
+    WINDOWS_INTRESOURCE_ICON                 = "SDL_WINDOWS_INTRESOURCE_ICON",
+    WINDOWS_INTRESOURCE_ICON_SMALL           = "SDL_WINDOWS_INTRESOURCE_ICON_SMALL",
+    WINDOWS_USE_D3D9EX                       = "SDL_WINDOWS_USE_D3D9EX",
+    WINDOWS_ERASE_BACKGROUND_MODE            = "SDL_WINDOWS_ERASE_BACKGROUND_MODE",
+    WINRT_HANDLE_BACK_BUTTON                 = "SDL_WINRT_HANDLE_BACK_BUTTON",
+    WINRT_PRIVACY_POLICY_LABEL               = "SDL_WINRT_PRIVACY_POLICY_LABEL",
+    WINRT_PRIVACY_POLICY_URL                 = "SDL_WINRT_PRIVACY_POLICY_URL",
+    X11_FORCE_OVERRIDE_REDIRECT              = "SDL_X11_FORCE_OVERRIDE_REDIRECT",
+    X11_WINDOW_TYPE                          = "SDL_X11_WINDOW_TYPE",
+    X11_XCB_LIBRARY                          = "SDL_X11_XCB_LIBRARY",
+    XINPUT_ENABLED                           = "SDL_XINPUT_ENABLED",
+}
 
 module sdl3;
 
-typedef InitFlag = uint;
 typedef MetadataProperty = inline char*;
 
 fn ZString get_app_metadata_property(MetadataProperty name) @cname("SDL_GetAppMetadataProperty");
@@ -1697,17 +1690,18 @@ fn int set_app_metadata(ZString appname, ZString appversion, ZString appidentifi
 fn int set_app_metadata_property(MetadataProperty name, ZString value) @cname("SDL_SetAppMetadataProperty");
 fn InitFlag was_init(InitFlag) @cname("SDL_WasInit");
 
-module sdl3::subsystem;
-
-const InitFlag TIMER    = (InitFlag)0x00000001u;
-const InitFlag AUDIO    = (InitFlag)0x00000010u;
-const InitFlag VIDEO    = (InitFlag)0x00000020u;
-const InitFlag JOYSTICK = (InitFlag)0x00000200u;
-const InitFlag HAPTIC   = (InitFlag)0x00001000u;
-const InitFlag GAMEPAD  = (InitFlag)0x00002000u;
-const InitFlag EVENTS   = (InitFlag)0x00004000u;
-const InitFlag SENSOR   = (InitFlag)0x00008000u;
-const InitFlag CAMERA   = (InitFlag)0x00010000u;
+bitstruct InitFlag : uint
+{
+    bool timer    :  0;
+    bool audio    :  4;
+    bool video    :  5;
+    bool joystick :  9;
+    bool haptic   : 12;
+    bool gamepad  : 13;
+    bool events   : 14;
+    bool sensor   : 15;
+    bool camera   : 16;
+}
 
 module sdl3::metadata_property;
 
@@ -1836,12 +1830,12 @@ struct VirtualJoystickDesc
     uint button_mask;
     uint axis_mask;
     ZString name;
-    
+
     VirtualJoystickTouchpadDesc* touchpads;
     VirtualJoystickSensorDesc* sensors;
 
     void* userdata;
-    
+
     VirtualJoystickUpdateCallback             update;
     VirtualJoystickSetPlayerIndexCallback     set_player_index;
     VirtualJoystickRumbleCallabck             rumble;
@@ -3475,7 +3469,7 @@ struct Surface
 {
     SurfaceFlags flags;
     PixelFormat format;
-    int w, h; 
+    int w, h;
     int pitch;
     void* pixels;
     int refcount;

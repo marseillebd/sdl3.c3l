@@ -137,8 +137,6 @@ const AudioFormat F32BE  =  { .bit_size = 32, .is_signed, .is_float, .is_big_end
 
 module sdl3;
 
-fn BlendMode compose_custom_blend_mode(BlendFactor src_cf, BlendFactor dst_cf, BlendOperation color_op, BlendFactor src_af, BlendFactor dst_af, BlendOperation alpha_op) @cname("SDL_ComposeCustomBlendMode");
-
 constset BlendFactor : uint
 {
     ZERO                 =  0x1,
@@ -152,6 +150,8 @@ constset BlendFactor : uint
     DST_ALPHA            =  0x9,
     ONE_MINUS_DST_ALPHA  =  0xA,
 }
+
+fn BlendMode compose_custom_blend_mode(BlendFactor src_cf, BlendFactor dst_cf, BlendOperation color_op, BlendFactor src_af, BlendFactor dst_af, BlendOperation alpha_op) @cname("SDL_ComposeCustomBlendMode");
 
 constset BlendMode : uint
 {
@@ -1175,31 +1175,31 @@ fn Guid* string_to_guid(ZString pchGUID) @cname("SDL_StringToGUID");
 
 module sdl3;
 
-const uint HAPTIC_CONSTANT       =  (1u<<0);
-const uint HAPTIC_SINE           =  (1u<<1);
-const uint HAPTIC_SQUARE         =  (1u<<2);
-const uint HAPTIC_TRIANGLE       =  (1u<<3);
-const uint HAPTIC_SAWTOOTHUP     =  (1u<<4);
-const uint HAPTIC_SAWTOOTHDOWN   =  (1u<<5);
-const uint HAPTIC_RAMP           =  (1u<<6);
-const uint HAPTIC_SPRING         =  (1u<<7);
-const uint HAPTIC_DAMPER         =  (1u<<8);
-const uint HAPTIC_INERTIA        =  (1u<<9);
-const uint HAPTIC_FRICTION       =  (1u<<10);
-const uint HAPTIC_LEFTRIGHT      =  (1u<<11);
-const uint HAPTIC_RESERVED1      =  (1u<<12);
-const uint HAPTIC_RESERVED2      =  (1u<<13);
-const uint HAPTIC_RESERVED3      =  (1u<<14);
-const uint HAPTIC_CUSTOM         =  (1u<<15);
-const uint HAPTIC_GAIN           =  (1u<<16);
-const uint HAPTIC_AUTOCENTER     =  (1u<<17);
-const uint HAPTIC_STATUS         =  (1u<<18);
-const uint HAPTIC_PAUSE          =  (1u<<19);
-const uint HAPTIC_POLAR          =  0;
-const uint HAPTIC_CARTESIAN      =  1;
-const uint HAPTIC_SPHERICAL      =  2;
-const uint HAPTIC_STEERING_AXIS  =  3;
-const uint HAPTIC_INFINITY       =  4294967295U;
+const uint HAPTIC_CONSTANT       =  (uint)(1u<<0);
+const uint HAPTIC_SINE           =  (uint)(1u<<1);
+const uint HAPTIC_SQUARE         =  (uint)(1u<<2);
+const uint HAPTIC_TRIANGLE       =  (uint)(1u<<3);
+const uint HAPTIC_SAWTOOTHUP     =  (uint)(1u<<4);
+const uint HAPTIC_SAWTOOTHDOWN   =  (uint)(1u<<5);
+const uint HAPTIC_RAMP           =  (uint)(1u<<6);
+const uint HAPTIC_SPRING         =  (uint)(1u<<7);
+const uint HAPTIC_DAMPER         =  (uint)(1u<<8);
+const uint HAPTIC_INERTIA        =  (uint)(1u<<9);
+const uint HAPTIC_FRICTION       =  (uint)(1u<<10);
+const uint HAPTIC_LEFTRIGHT      =  (uint)(1u<<11);
+const uint HAPTIC_RESERVED1      =  (uint)(1u<<12);
+const uint HAPTIC_RESERVED2      =  (uint)(1u<<13);
+const uint HAPTIC_RESERVED3      =  (uint)(1u<<14);
+const uint HAPTIC_CUSTOM         =  (uint)(1u<<15);
+const uint HAPTIC_GAIN           =  (uint)(1u<<16);
+const uint HAPTIC_AUTOCENTER     =  (uint)(1u<<17);
+const uint HAPTIC_STATUS         =  (uint)(1u<<18);
+const uint HAPTIC_PAUSE          =  (uint)(1u<<19);
+const uint HAPTIC_POLAR          =  (uint)0;
+const uint HAPTIC_CARTESIAN      =  (uint)1;
+const uint HAPTIC_SPHERICAL      =  (uint)2;
+const uint HAPTIC_STEERING_AXIS  =  (uint)3;
+const uint HAPTIC_INFINITY       =  (uint)4294967295U;
 
 typedef HapticID = uint;
 typedef Haptic = void*;

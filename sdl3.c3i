@@ -2875,11 +2875,11 @@ struct Vertex
     FPoint tex_coord;
 }
 
-fn Renderer* create_renderer(Window* window, ZString name) @cname("SDL_CreateRenderer");
+fn Renderer* Window.create_renderer(&window, ZString name) @cname("SDL_CreateRenderer");
 fn Renderer* create_renderer_with_properties(PropertiesID props) @cname("SDL_CreateRendererWithProperties");
-fn Renderer* create_software_renderer(Surface* surface) @cname("SDL_CreateSoftwareRenderer");
+fn Renderer* Surface.create_software_renderer(&surface) @cname("SDL_CreateSoftwareRenderer");
 // fn int create_window_and_renderer(ZString title, int width, int height, WindowFlags window_flags, Window** window, Renderer** renderer) @cname("SDL_CreateWindowAndRenderer");
-fn void destroy_renderer(Renderer* renderer) @cname("SDL_DestroyRenderer");
+fn void Renderer.destroy(&renderer) @cname("SDL_DestroyRenderer");
 
 fn int flush_renderer(Renderer* renderer) @cname("SDL_FlushRenderer");
 fn int get_current_render_output_size(Renderer* renderer, int* w, int* h) @cname("SDL_GetCurrentRenderOutputSize");
@@ -2888,8 +2888,8 @@ fn int get_render_clip_rect(Renderer* renderer, Rect* rect) @cname("SDL_GetRende
 fn int get_render_color_scale(Renderer* renderer, float* scale) @cname("SDL_GetRenderColorScale");
 fn int get_render_draw_blend_mode(Renderer* renderer, BlendMode* blendMode) @cname("SDL_GetRenderDrawBlendMode");
 
-fn int render_clear(Renderer* renderer) @cname("SDL_RenderClear");
-fn int render_present(Renderer* renderer) @cname("SDL_RenderPresent");
+fn int Renderer.clear(&renderer) @cname("SDL_RenderClear");
+fn int Renderer.present(&renderer) @cname("SDL_RenderPresent");
 fn bool render_clip_enabled(Renderer* renderer) @cname("SDL_RenderClipEnabled");
 fn int render_coordinates_from_window(Renderer* renderer, float window_x, float window_y, float* x, float* y) @cname("SDL_RenderCoordinatesFromWindow");
 fn int render_coordinates_to_window(Renderer* renderer, float x, float y, float* window_x, float* window_y) @cname("SDL_RenderCoordinatesToWindow");
@@ -2925,7 +2925,7 @@ fn Texture* get_render_target(Renderer* renderer) @cname("SDL_GetRenderTarget");
 fn int get_render_viewport(Renderer* renderer, Rect* rect) @cname("SDL_GetRenderViewport");
 fn int get_render_v_sync(Renderer* renderer, int* vsync) @cname("SDL_GetRenderVSync");
 fn Window* get_render_window(Renderer* renderer) @cname("SDL_GetRenderWindow");
-fn int set_render_draw_color(Renderer* renderer, char r, char g, char b, char a) @cname("SDL_SetRenderDrawColor");
+fn int Renderer.set_draw_color(&renderer, char r, char g, char b, char a) @cname("SDL_SetRenderDrawColor");
 fn int set_render_draw_color_float(Renderer* renderer, float r, float g, float b, float a) @cname("SDL_SetRenderDrawColorFloat");
 fn int set_render_clip_rect(Renderer* renderer, Rect* rect) @cname("SDL_SetRenderClipRect");
 fn int set_render_color_scale(Renderer* renderer, float scale) @cname("SDL_SetRenderColorScale");
@@ -3466,7 +3466,7 @@ fn int blit_surface_tiled(Surface* src, Rect* srcrect, Surface* dst, Rect* dstre
 fn int blit_surface_tiled_with_scale(Surface* src, Rect* srcrect, float scale, ScaleMode scaleMode, Surface* dst, Rect* dstrect) @cname("SDL_BlitSurfaceTiledWithScale");
 fn int blit_surface_unchecked(Surface* src, Rect* srcrect, Surface* dst, Rect* dstrect) @cname("SDL_BlitSurfaceUnchecked");
 fn int blit_surface_unchecked_scaled(Surface* src, Rect* srcrect, Surface* dst, Rect* dstrect, ScaleMode scaleMode) @cname("SDL_BlitSurfaceUncheckedScaled");
-fn int clear_surface(Surface* surface, float r, float g, float b, float a) @cname("SDL_ClearSurface");
+fn int Surface.clear(&surface, float r, float g, float b, float a) @cname("SDL_ClearSurface");
 fn int convert_pixels(int width, int height, PixelFormat src_format, void* src, int src_pitch, PixelFormat dst_format, void* dst, int dst_pitch) @cname("SDL_ConvertPixels");
 fn int convert_pixels_and_colorspace(int width, int height, PixelFormat src_format, Colorspace src_colorspace, PropertiesID src_properties, void* src, int src_pitch, PixelFormat dst_format, Colorspace dst_colorspace, PropertiesID dst_properties, void* dst, int dst_pitch) @cname("SDL_ConvertPixelsAndColorspace");
 fn Surface* convert_surface(Surface* surface, PixelFormat format) @cname("SDL_ConvertSurface");
@@ -3476,7 +3476,7 @@ fn Surface* create_surface_from(int width, int height, PixelFormat format, void*
 fn Palette* create_surface_palette(Surface* surface) @cname("SDL_CreateSurfacePalette");
 fn void destroy_surface(Surface* surface) @cname("SDL_DestroySurface");
 fn Surface* duplicate_surface(Surface* surface) @cname("SDL_DuplicateSurface");
-fn int fill_surface_rect(Surface* dst, Rect* rect, uint color) @cname("SDL_FillSurfaceRect");
+fn int Surface.fill_rect(Surface* dst, Rect* rect, uint color) @cname("SDL_FillSurfaceRect");
 fn int fill_surface_rects(Surface* dst, Rect* rects, int count, uint color) @cname("SDL_FillSurfaceRects");
 fn int flip_surface(Surface* surface, FlipMode flip) @cname("SDL_FlipSurface");
 fn int get_surface_alpha_mod(Surface* surface, ZString alpha) @cname("SDL_GetSurfaceAlphaMod");
@@ -3785,12 +3785,12 @@ struct DisplayMode
 fn Window* create_popup_window(Window* parent, int offset_x, int offset_y, int w, int h, WindowFlags flags) @cname("SDL_CreatePopupWindow");
 fn Window* create_window(ZString title, int w, int h, WindowFlags flags) @cname("SDL_CreateWindow");
 fn Window* create_window_with_properties(PropertiesID props) @cname("SDL_CreateWindowWithProperties");
-fn void destroy_window(Window* window) @cname("SDL_DestroyWindow");
+fn void Window.destroy(&window) @cname("SDL_DestroyWindow");
 fn int destroy_window_surface(Window* window) @cname("SDL_DestroyWindowSurface");
 fn int disable_screen_saver() @cname("SDL_DisableScreenSaver");
 fn int enable_screen_saver() @cname("SDL_EnableScreenSaver");
 fn int flash_window(Window* window, FlashOperation operation) @cname("SDL_FlashWindow");
-fn int show_window(Window* window) @cname("SDL_ShowWindow");
+fn int Window.show(&window) @cname("SDL_ShowWindow");
 fn int get_window_aspect_ratio(Window* window, float* min_aspect, float* max_aspect) @cname("SDL_GetWindowAspectRatio");
 fn int get_window_borders_size(Window* window, int* top, int* left, int* bottom, int* right) @cname("SDL_GetWindowBordersSize");
 fn float get_window_display_scale(Window* window) @cname("SDL_GetWindowDisplayScale");
@@ -3826,7 +3826,7 @@ macro Window[] get_windows()
 fn int get_window_safe_area(Window* window, Rect* rect) @cname("SDL_GetWindowSafeArea");
 fn int get_window_size(Window* window, int* w, int* h) @cname("SDL_GetWindowSize");
 fn int get_window_size_in_pixels(Window* window, int* w, int* h) @cname("SDL_GetWindowSizeInPixels");
-fn Surface* get_window_surface(Window* window) @cname("SDL_GetWindowSurface");
+fn Surface* Window.get_surface(&window) @cname("SDL_GetWindowSurface");
 fn int get_window_surface_v_sync(Window* window, int* vsync) @cname("SDL_GetWindowSurfaceVSync");
 fn ZString get_window_title(Window* window) @cname("SDL_GetWindowTitle");
 fn int hide_window(Window* window) @cname("SDL_HideWindow");
@@ -3858,7 +3858,7 @@ fn int set_window_surface_v_sync(Window* window, int vsync) @cname("SDL_SetWindo
 fn int set_window_title(Window* window, ZString title) @cname("SDL_SetWindowTitle");
 fn int show_window_system_menu(Window* window, int x, int y) @cname("SDL_ShowWindowSystemMenu");
 fn int sync_window(Window* window) @cname("SDL_SyncWindow");
-fn int update_window_surface(Window* window) @cname("SDL_UpdateWindowSurface");
+fn int Window.update_surface(&window) @cname("SDL_UpdateWindowSurface");
 fn int update_window_surface_rects(Window* window, Rect* rects, int numrects) @cname("SDL_UpdateWindowSurfaceRects");
 fn bool window_has_surface(Window* window) @cname("SDL_WindowHasSurface");
 fn int get_closest_fullscreen_display_mode(DisplayID displayID, int w, int h, float refresh_rate, bool include_high_density_modes,DisplayMode* mode) @cname("SDL_GetClosestFullscreenDisplayMode");

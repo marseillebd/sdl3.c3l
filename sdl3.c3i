@@ -25,19 +25,18 @@ fn void unlock_spinlock(SpinLock* lock) @cname("SDL_UnlockSpinlock");
 
 module sdl3;
 
-const uint AUDIO_MASK_BITSIZE     =  (0xFFu);
-const uint AUDIO_MASK_FLOAT       =  (1u<<8);
-const uint AUDIO_MASK_BIG_ENDIAN  =  (1u<<12);
-const uint AUDIO_MASK_SIGNED      =  (1u<<15);
+bitstruct AudioFormat : uint
+{
+  uint bit_size : 0..7;
+  bool is_float : 8;
+  bool is_big_endian : 12;
+  bool is_signed : 15;
+}
 
-macro uint.audio_bitsize(&x)  => ((&x) & AUDIO_MASK_BITSIZE);
-macro uint.audio_bytesize(&x) => (@audio_bitsize(&x) / 8);
-macro uint.audio_is_float(&x) => ((&x) &  AUDIO_MASK_FLOAT);
-macro uint.audio_is_bigendian(&x) => ((&x) & AUDIO_MASK_BIG_ENDIAN);
-macro uint.audio_is_little_endian(&x) => (!@audio_is_big_endian(&x));
-macro uint.audio_is_signed(&x) => ((&x) & AUDIO_MASK_SIGNED);
-macro uint.audio_is_int(&x) => (!@audio_is_float(&x));
-macro uint.audio_is_unsigned(&x) => (!@audio_is_signed(&x));
+macro uint AudioFormat.bytesize(x) => (x.bitsize / 8);
+macro bool AudioFormat.is_little_endian(x) => (!x.is_big_endian(x));
+macro bool AudioFormat.is_int(x) => (!x.is_float(x));
+macro bool AudioFormat.is_unsigned(x) => (!x.is_signed(x));
 
 typedef AudioDeviceID = uint;
 typedef AudioStream = void*;
@@ -127,17 +126,14 @@ fn void unbind_audio_stream(AudioStream* stream) @cname("SDL_UnbindAudioStream")
 fn void unbind_audio_streams(AudioStream** streams, int num_streams) @cname("SDL_UnbindAudioStreams");
 fn int unlock_audio_stream(AudioStream* stream) @cname("SDL_UnlockAudioStream");
 
-constset AudioFormat : uint
-{
-    U8     =  0x0008u,
-    S8     =  0x8008u,
-    S16LE  =  0x8010u,
-    S16BE  =  0x9010u,
-    S32LE  =  0x8020u,
-    S32BE  =  0x9020u,
-    F32LE  =  0x8120u,
-    F32BE  =  0x9120u,
-}
+const AudioFormat U8     =  { .bit_size = 8 };
+const AudioFormat S8     =  { .bit_size = 8, .is_signed };
+const AudioFormat S16LE  =  { .bit_size = 16, .is_signed };
+const AudioFormat S16BE  =  { .bit_size = 16, .is_signed, .is_big_endian };
+const AudioFormat S32LE  =  { .bit_size = 32, .is_signed };
+const AudioFormat S32BE  =  { .bit_size = 32, .is_signed, .is_big_endian };
+const AudioFormat F32LE  =  { .bit_size = 32, .is_signed, .is_float };
+const AudioFormat F32BE  =  { .bit_size = 32, .is_signed, .is_float, .is_big_endian };
 
 module sdl3;
 
@@ -1679,8 +1675,6 @@ constset Hint : char*
 
 module sdl3;
 
-typedef MetadataProperty = inline char*;
-
 fn ZString get_app_metadata_property(MetadataProperty name) @cname("SDL_GetAppMetadataProperty");
 fn int init(InitFlag) @cname("SDL_Init");
 fn int init_subsystem(InitFlag) @cname("SDL_InitSubSystem");
@@ -1703,21 +1697,20 @@ bitstruct InitFlag : uint
     bool camera   : 16;
 }
 
-module sdl3::metadata_property;
-
-const MetadataProperty NAME        =  (MetadataProperty)"SDL_PROP_APP_METADATA_NAME_STRING";
-const MetadataProperty VERSION     =  (MetadataProperty)"SDL_PROP_APP_METADATA_VERSION_STRING";
-const MetadataProperty IDENTIFIER  =  (MetadataProperty)"SDL_PROP_APP_METADATA_IDENTIFIER_STRING";
-const MetadataProperty CREATOR     =  (MetadataProperty)"SDL_PROP_APP_METADATA_CREATOR_STRING";
-const MetadataProperty COPYRIGHT   =  (MetadataProperty)"SDL_PROP_APP_METADATA_COPYRIGHT_STRING";
-const MetadataProperty URL         =  (MetadataProperty)"SDL_PROP_APP_METADATA_URL_STRING";
-const MetadataProperty TYPE        =  (MetadataProperty)"SDL_PROP_APP_METADATA_TYPE_STRING";
+constset MetadataProperty : char*
+{
+    NAME        =  "SDL_PROP_APP_METADATA_NAME_STRING",
+    VERSION     =  "SDL_PROP_APP_METADATA_VERSION_STRING",
+    IDENTIFIER  =  "SDL_PROP_APP_METADATA_IDENTIFIER_STRING",
+    CREATOR     =  "SDL_PROP_APP_METADATA_CREATOR_STRING",
+    COPYRIGHT   =  "SDL_PROP_APP_METADATA_COPYRIGHT_STRING",
+    URL         =  "SDL_PROP_APP_METADATA_URL_STRING",
+    TYPE        =  "SDL_PROP_APP_METADATA_TYPE_STRING",
+}
 
 module sdl3;
 
 typedef IOStream = void*;
-typedef IOStatus = uint;
-typedef IOWhence = uint;
 
 alias StreamCloseCallback = fn int (void* userdata);
 alias StreamReadCallback  = fn usz (void* userdata, void* ptr, usz size, IOStatus* status);
@@ -1780,20 +1773,22 @@ fn bool write_u64be(IOStream* dst, ulong value) @cname("SDL_WriteU64BE");
 fn bool write_u64le(IOStream* dst, ulong value) @cname("SDL_WriteU64LE");
 fn bool write_u8(IOStream* dst, char value) @cname("SDL_WriteU8");
 
-module sdl3::io_status;
+enum IOStatus : uint
+{
+    READY,
+    ERROR,
+    EOF,
+    NOT_READY,
+    READONLY,
+    WRITEONLY,
+}
 
-const IOStatus READY      =  (IOStatus)0;
-const IOStatus ERROR      =  (IOStatus)1;
-const IOStatus EOF        =  (IOStatus)2;
-const IOStatus NOT_READY  =  (IOStatus)3;
-const IOStatus READONLY   =  (IOStatus)4;
-const IOStatus WRITEONLY  =  (IOStatus)5;
-
-module sdl3::io_whence;
-
-const IOWhence SEEK_SET  =  (IOWhence)0;
-const IOWhence SEEK_CUR  =  (IOWhence)1;
-const IOWhence SEEK_END  =  (IOWhence)2;
+enum IOWhence : uint
+{
+    SEEK_SET,
+    SEEK_CUR,
+    SEEK_END,
+}
 
 module sdl3;
 
@@ -1801,10 +1796,7 @@ const int JOYSTICK_AXIS_MAX =  32767;
 const int JOYSTICK_AXIS_MIN = -32768;
 
 typedef Joystick = void*;
-typedef JoystickConnectionState = int;
-typedef JoystickHat = uint;
 typedef JoystickID = uint;
-typedef JoystickType = uint;
 
 alias VirtualJoystickUpdateCallback            = fn void(void* userdata);
 alias VirtualJoystickSetPlayerIndexCallback    = fn void(void* userdata, int player_index);
@@ -1916,43 +1908,44 @@ fn int set_joystick_virtual_touchpad(Joystick* joystick, int touchpad, int finge
 fn void unlock_joysticks() @cname("SDL_UnlockJoysticks");
 fn void update_joysticks() @cname("SDL_UpdateJoysticks");
 
-module sdl3::joystick_connection_state;
+constset JoystickConnectionState : int
+{
+    INVALID   =  -1,
+    UNKNOWN   =   0,
+    WIRED     =   1,
+    WIRELESS  =   2,
+}
 
-const JoystickConnectionState INVALID   =  (JoystickConnectionState)-1;
-const JoystickConnectionState UNKNOWN   =   (JoystickConnectionState)0;
-const JoystickConnectionState WIRED     =   (JoystickConnectionState)1;
-const JoystickConnectionState WIRELESS  =   (JoystickConnectionState)2;
+constset JoystickHat : uint
+{
+    CENTERED   =  0x00u,
+    UP         =  0x01u,
+    RIGHT      =  0x02u,
+    DOWN       =  0x04u,
+    LEFT       =  0x08u,
+    RIGHTUP    =  (RIGHT|UP),
+    RIGHTDOWN  =  (RIGHT|DOWN),
+    LEFTUP     =  (LEFT|UP),
+    LEFTDOWN   =  (LEFT|DOWN),
+}
 
-module sdl3::joystick_hat;
-
-const JoystickHat CENTERED   =  (JoystickHat)0x00u;
-const JoystickHat UP         =  (JoystickHat)0x01u;
-const JoystickHat RIGHT      =  (JoystickHat)0x02u;
-const JoystickHat DOWN       =  (JoystickHat)0x04u;
-const JoystickHat LEFT       =  (JoystickHat)0x08u;
-const JoystickHat RIGHTUP    =  (JoystickHat)(RIGHT|UP);
-const JoystickHat RIGHTDOWN  =  (JoystickHat)(RIGHT|DOWN);
-const JoystickHat LEFTUP     =  (JoystickHat)(LEFT|UP);
-const JoystickHat LEFTDOWN   =  (JoystickHat)(LEFT|DOWN);
-
-module sdl3::joystick_type;
-
-const JoystickType UNKNOWN       = (JoystickType)0;
-const JoystickType GAMEPAD       = (JoystickType)1;
-const JoystickType WHEEL         = (JoystickType)2;
-const JoystickType ARCADE_STICK  = (JoystickType)3;
-const JoystickType FLIGHT_STICK  = (JoystickType)4;
-const JoystickType DANCE_PAD     = (JoystickType)5;
-const JoystickType GUITAR        = (JoystickType)6;
-const JoystickType DRUM_KIT      = (JoystickType)7;
-const JoystickType ARCADE_PAD    = (JoystickType)8;
-const JoystickType THROTTLE      = (JoystickType)9;
+enum JoystickType : uint
+{
+    UNKNOWN,
+    GAMEPAD,
+    WHEEL,
+    ARCADE_STICK,
+    FLIGHT_STICK,
+    DANCE_PAD,
+    GUITAR,
+    DRUM_KIT,
+    ARCADE_PAD,
+    THROTTLE,
+}
 
 module sdl3;
 
 typedef KeyboardID = uint;
-typedef Capitalization = uint;
-typedef TextInputType = uint;
 
 fn int clear_composition(Window* window) @cname("SDL_ClearComposition");
 fn Window* get_keyboard_focus() @cname("SDL_GetKeyboardFocus");
@@ -1979,29 +1972,28 @@ fn int start_text_input_with_properties(Window* window, PropertiesID props) @cna
 fn int stop_text_input(Window* window) @cname("SDL_StopTextInput");
 fn bool text_input_active(Window* window) @cname("SDL_TextInputActive");
 
-module sdl3::capitalization;
+enum Capitalization : uint
+{
+    NONE,
+    SENTENCES,
+    WORDS,
+    LETTERS,
+}
 
-const Capitalization NONE       = (Capitalization)0;
-const Capitalization SENTENCES  = (Capitalization)1;
-const Capitalization WORDS      = (Capitalization)2;
-const Capitalization LETTERS    = (Capitalization)3;
-
-module sdl3::text_input_type;
-
-const TextInputType TEXT                     =  (TextInputType)0;
-const TextInputType TEXT_NAME                =  (TextInputType)1;
-const TextInputType TEXT_EMAIL               =  (TextInputType)2;
-const TextInputType TEXT_USERNAME            =  (TextInputType)3;
-const TextInputType TEXT_PASSWORD_HIDDEN     =  (TextInputType)4;
-const TextInputType TEXT_PASSWORD_VISIBLE    =  (TextInputType)5;
-const TextInputType NUMBER                   =  (TextInputType)6;
-const TextInputType NUMBER_PASSWORD_HIDDEN   =  (TextInputType)7;
-const TextInputType NUMBER_PASSWORD_VISIBLE  =  (TextInputType)8;
+enum TextInputType : uint
+{
+    TEXT,
+    TEXT_NAME,
+    TEXT_EMAIL,
+    TEXT_USERNAME,
+    TEXT_PASSWORD_HIDDEN,
+    TEXT_PASSWORD_VISIBLE,
+    NUMBER,
+    NUMBER_PASSWORD_HIDDEN,
+    NUMBER_PASSWORD_VISIBLE,
+}
 
 module sdl3;
-
-typedef Keycode = uint;
-typedef Keymod = ushort;
 
 const SCANCODE_MASK  =  (1u<<30);
 
@@ -2010,277 +2002,279 @@ macro Keycode scancode_to_keycode(Scancode x)
     return (Keycode)((uint)x  | SCANCODE_MASK );
 }
 
-module sdl3::keycode;
+constset Keycode : uint
+{
+    K_UNKNOWN               =  0x00000000u, // 0
+    K_RETURN                =  0x0000000du, // '\r'
+    K_ESCAPE                =  0x0000001bu, // '\x1B'
+    K_BACKSPACE             =  0x00000008u, // '\b'
+    K_TAB                   =  0x00000009u, // '\t'
+    K_SPACE                 =  0x00000020u, // ' '
+    K_EXCLAIM               =  0x00000021u, // '!'
+    K_DBLAPOSTROPHE         =  0x00000022u, // '"'
+    K_HASH                  =  0x00000023u, // '#'
+    K_DOLLAR                =  0x00000024u, // '$'
+    K_PERCENT               =  0x00000025u, // '%'
+    K_AMPERSAND             =  0x00000026u, // '&'
+    K_APOSTROPHE            =  0x00000027u, // '\''
+    K_LEFTPAREN             =  0x00000028u, // '('
+    K_RIGHTPAREN            =  0x00000029u, // ')'
+    K_ASTERISK              =  0x0000002au, // '*'
+    K_PLUS                  =  0x0000002bu, // '+'
+    K_COMMA                 =  0x0000002cu, // ','
+    K_MINUS                 =  0x0000002du, // '-'
+    K_PERIOD                =  0x0000002eu, // '.'
+    K_SLASH                 =  0x0000002fu, // '/'
+    K_0                     =  0x00000030u, // '0'
+    K_1                     =  0x00000031u, // '1'
+    K_2                     =  0x00000032u, // '2'
+    K_3                     =  0x00000033u, // '3'
+    K_4                     =  0x00000034u, // '4'
+    K_5                     =  0x00000035u, // '5'
+    K_6                     =  0x00000036u, // '6'
+    K_7                     =  0x00000037u, // '7'
+    K_8                     =  0x00000038u, // '8'
+    K_9                     =  0x00000039u, // '9'
+    K_COLON                 =  0x0000003au, // ':'
+    K_SEMICOLON             =  0x0000003bu, // ';'
+    K_LESS                  =  0x0000003cu, // '<'
+    K_EQUALS                =  0x0000003du, // '='
+    K_GREATER               =  0x0000003eu, // '>'
+    K_QUESTION              =  0x0000003fu, // '?'
+    K_AT                    =  0x00000040u, // '@'
+    K_LEFTBRACKET           =  0x0000005bu, // '['
+    K_BACKSLASH             =  0x0000005cu, // '\\'
+    K_RIGHTBRACKET          =  0x0000005du, // ']'
+    K_CARET                 =  0x0000005eu, // '^'
+    K_UNDERSCORE            =  0x0000005fu, // '_'
+    K_GRAVE                 =  0x00000060u, // '`'
+    K_A                     =  0x00000061u, // 'a'
+    K_B                     =  0x00000062u, // 'b'
+    K_C                     =  0x00000063u, // 'c'
+    K_D                     =  0x00000064u, // 'd'
+    K_E                     =  0x00000065u, // 'e'
+    K_F                     =  0x00000066u, // 'f'
+    K_G                     =  0x00000067u, // 'g'
+    K_H                     =  0x00000068u, // 'h'
+    K_I                     =  0x00000069u, // 'i'
+    K_J                     =  0x0000006au, // 'j'
+    K_K                     =  0x0000006bu, // 'k'
+    K_L                     =  0x0000006cu, // 'l'
+    K_M                     =  0x0000006du, // 'm'
+    K_N                     =  0x0000006eu, // 'n'
+    K_O                     =  0x0000006fu, // 'o'
+    K_P                     =  0x00000070u, // 'p'
+    K_Q                     =  0x00000071u, // 'q'
+    K_R                     =  0x00000072u, // 'r'
+    K_S                     =  0x00000073u, // 's'
+    K_T                     =  0x00000074u, // 't'
+    K_U                     =  0x00000075u, // 'u'
+    K_V                     =  0x00000076u, // 'v'
+    K_W                     =  0x00000077u, // 'w'
+    K_X                     =  0x00000078u, // 'x'
+    K_Y                     =  0x00000079u, // 'y'
+    K_Z                     =  0x0000007au, // 'z'
+    K_LEFTBRACE             =  0x0000007bu, // '{'
+    K_PIPE                  =  0x0000007cu, // '|'
+    K_RIGHTBRACE            =  0x0000007du, // '}'
+    K_TILDE                 =  0x0000007eu, // '~'
+    K_DELETE                =  0x0000007fu, // '\x7F'
+    K_PLUSMINUS             =  0x000000b1u, // '±'
+    K_CAPSLOCK              =  0x40000039u, // scancode_to_keycode(SC_CAPSLOCK)
+    K_F1                    =  0x4000003au, // scancode_to_keycode(SC_F1)
+    K_F2                    =  0x4000003bu, // scancode_to_keycode(SC_F2)
+    K_F3                    =  0x4000003cu, // scancode_to_keycode(SC_F3)
+    K_F4                    =  0x4000003du, // scancode_to_keycode(SC_F4)
+    K_F5                    =  0x4000003eu, // scancode_to_keycode(SC_F5)
+    K_F6                    =  0x4000003fu, // scancode_to_keycode(SC_F6)
+    K_F7                    =  0x40000040u, // scancode_to_keycode(SC_F7)
+    K_F8                    =  0x40000041u, // scancode_to_keycode(SC_F8)
+    K_F9                    =  0x40000042u, // scancode_to_keycode(SC_F9)
+    K_F10                   =  0x40000043u, // scancode_to_keycode(SC_F10)
+    K_F11                   =  0x40000044u, // scancode_to_keycode(SC_F11)
+    K_F12                   =  0x40000045u, // scancode_to_keycode(SC_F12)
+    K_PRINTSCREEN           =  0x40000046u, // scancode_to_keycode(SC_PRINTSCREEN)
+    K_SCROLLLOCK            =  0x40000047u, // scancode_to_keycode(SC_SCROLLLOCK)
+    K_PAUSE                 =  0x40000048u, // scancode_to_keycode(SC_PAUSE)
+    K_INSERT                =  0x40000049u, // scancode_to_keycode(SC_INSERT)
+    K_HOME                  =  0x4000004au, // scancode_to_keycode(SC_HOME)
+    K_PAGEUP                =  0x4000004bu, // scancode_to_keycode(SC_PAGEUP)
+    K_END                   =  0x4000004du, // scancode_to_keycode(SC_END)
+    K_PAGEDOWN              =  0x4000004eu, // scancode_to_keycode(SC_PAGEDOWN)
+    K_RIGHT                 =  0x4000004fu, // scancode_to_keycode(SC_RIGHT)
+    K_LEFT                  =  0x40000050u, // scancode_to_keycode(SC_LEFT)
+    K_DOWN                  =  0x40000051u, // scancode_to_keycode(SC_DOWN)
+    K_UP                    =  0x40000052u, // scancode_to_keycode(SC_UP)
+    K_NUMLOCKCLEAR          =  0x40000053u, // scancode_to_keycode(SC_NUMLOCKCLEAR)
+    K_KP_DIVIDE             =  0x40000054u, // scancode_to_keycode(SC_KP_DIVIDE)
+    K_KP_MULTIPLY           =  0x40000055u, // scancode_to_keycode(SC_KP_MULTIPLY)
+    K_KP_MINUS              =  0x40000056u, // scancode_to_keycode(SC_KP_MINUS)
+    K_KP_PLUS               =  0x40000057u, // scancode_to_keycode(SC_KP_PLUS)
+    K_KP_ENTER              =  0x40000058u, // scancode_to_keycode(SC_KP_ENTER)
+    K_KP_1                  =  0x40000059u, // scancode_to_keycode(SC_KP_1)
+    K_KP_2                  =  0x4000005au, // scancode_to_keycode(SC_KP_2)
+    K_KP_3                  =  0x4000005bu, // scancode_to_keycode(SC_KP_3)
+    K_KP_4                  =  0x4000005cu, // scancode_to_keycode(SC_KP_4)
+    K_KP_5                  =  0x4000005du, // scancode_to_keycode(SC_KP_5)
+    K_KP_6                  =  0x4000005eu, // scancode_to_keycode(SC_KP_6)
+    K_KP_7                  =  0x4000005fu, // scancode_to_keycode(SC_KP_7)
+    K_KP_8                  =  0x40000060u, // scancode_to_keycode(SC_KP_8)
+    K_KP_9                  =  0x40000061u, // scancode_to_keycode(SC_KP_9)
+    K_KP_0                  =  0x40000062u, // scancode_to_keycode(SC_KP_0)
+    K_KP_PERIOD             =  0x40000063u, // scancode_to_keycode(SC_KP_PERIOD)
+    K_APPLICATION           =  0x40000065u, // scancode_to_keycode(SC_APPLICATION)
+    K_POWER                 =  0x40000066u, // scancode_to_keycode(SC_POWER)
+    K_KP_EQUALS             =  0x40000067u, // scancode_to_keycode(SC_KP_EQUALS)
+    K_F13                   =  0x40000068u, // scancode_to_keycode(SC_F13)
+    K_F14                   =  0x40000069u, // scancode_to_keycode(SC_F14)
+    K_F15                   =  0x4000006au, // scancode_to_keycode(SC_F15)
+    K_F16                   =  0x4000006bu, // scancode_to_keycode(SC_F16)
+    K_F17                   =  0x4000006cu, // scancode_to_keycode(SC_F17)
+    K_F18                   =  0x4000006du, // scancode_to_keycode(SC_F18)
+    K_F19                   =  0x4000006eu, // scancode_to_keycode(SC_F19)
+    K_F20                   =  0x4000006fu, // scancode_to_keycode(SC_F20)
+    K_F21                   =  0x40000070u, // scancode_to_keycode(SC_F21)
+    K_F22                   =  0x40000071u, // scancode_to_keycode(SC_F22)
+    K_F23                   =  0x40000072u, // scancode_to_keycode(SC_F23)
+    K_F24                   =  0x40000073u, // scancode_to_keycode(SC_F24)
+    K_EXECUTE               =  0x40000074u, // scancode_to_keycode(SC_EXECUTE)
+    K_HELP                  =  0x40000075u, // scancode_to_keycode(SC_HELP)
+    K_MENU                  =  0x40000076u, // scancode_to_keycode(SC_MENU)
+    K_SELECT                =  0x40000077u, // scancode_to_keycode(SC_SELECT)
+    K_STOP                  =  0x40000078u, // scancode_to_keycode(SC_STOP)
+    K_AGAIN                 =  0x40000079u, // scancode_to_keycode(SC_AGAIN)
+    K_UNDO                  =  0x4000007au, // scancode_to_keycode(SC_UNDO)
+    K_CUT                   =  0x4000007bu, // scancode_to_keycode(SC_CUT)
+    K_COPY                  =  0x4000007cu, // scancode_to_keycode(SC_COPY)
+    K_PASTE                 =  0x4000007du, // scancode_to_keycode(SC_PASTE)
+    K_FIND                  =  0x4000007eu, // scancode_to_keycode(SC_FIND)
+    K_MUTE                  =  0x4000007fu, // scancode_to_keycode(SC_MUTE)
+    K_VOLUMEUP              =  0x40000080u, // scancode_to_keycode(SC_VOLUMEUP)
+    K_VOLUMEDOWN            =  0x40000081u, // scancode_to_keycode(SC_VOLUMEDOWN)
+    K_KP_COMMA              =  0x40000085u, // scancode_to_keycode(SC_KP_COMMA)
+    K_KP_EQUALSAS400        =  0x40000086u, // scancode_to_keycode(SC_KP_EQUALSAS400)
+    K_ALTERASE              =  0x40000099u, // scancode_to_keycode(SC_ALTERASE)
+    K_SYSREQ                =  0x4000009au, // scancode_to_keycode(SC_SYSREQ)
+    K_CANCEL                =  0x4000009bu, // scancode_to_keycode(SC_CANCEL)
+    K_CLEAR                 =  0x4000009cu, // scancode_to_keycode(SC_CLEAR)
+    K_PRIOR                 =  0x4000009du, // scancode_to_keycode(SC_PRIOR)
+    K_RETURN2               =  0x4000009eu, // scancode_to_keycode(SC_RETURN2)
+    K_SEPARATOR             =  0x4000009fu, // scancode_to_keycode(SC_SEPARATOR)
+    K_OUT                   =  0x400000a0u, // scancode_to_keycode(SC_OUT)
+    K_OPER                  =  0x400000a1u, // scancode_to_keycode(SC_OPER)
+    K_CLEARAGAIN            =  0x400000a2u, // scancode_to_keycode(SC_CLEARAGAIN)
+    K_CRSEL                 =  0x400000a3u, // scancode_to_keycode(SC_CRSEL)
+    K_EXSEL                 =  0x400000a4u, // scancode_to_keycode(SC_EXSEL)
+    K_KP_00                 =  0x400000b0u, // scancode_to_keycode(SC_KP_00)
+    K_KP_000                =  0x400000b1u, // scancode_to_keycode(SC_KP_000)
+    K_THOUSANDSSEPARATOR    =  0x400000b2u, // scancode_to_keycode(SC_THOUSANDSSEPARATOR)
+    K_DECIMALSEPARATOR      =  0x400000b3u, // scancode_to_keycode(SC_DECIMALSEPARATOR)
+    K_CURRENCYUNIT          =  0x400000b4u, // scancode_to_keycode(SC_CURRENCYUNIT)
+    K_CURRENCYSUBUNIT       =  0x400000b5u, // scancode_to_keycode(SC_CURRENCYSUBUNIT)
+    K_KP_LEFTPAREN          =  0x400000b6u, // scancode_to_keycode(SC_KP_LEFTPAREN)
+    K_KP_RIGHTPAREN         =  0x400000b7u, // scancode_to_keycode(SC_KP_RIGHTPAREN)
+    K_KP_LEFTBRACE          =  0x400000b8u, // scancode_to_keycode(SC_KP_LEFTBRACE)
+    K_KP_RIGHTBRACE         =  0x400000b9u, // scancode_to_keycode(SC_KP_RIGHTBRACE)
+    K_KP_TAB                =  0x400000bau, // scancode_to_keycode(SC_KP_TAB)
+    K_KP_BACKSPACE          =  0x400000bbu, // scancode_to_keycode(SC_KP_BACKSPACE)
+    K_KP_A                  =  0x400000bcu, // scancode_to_keycode(SC_KP_A)
+    K_KP_B                  =  0x400000bdu, // scancode_to_keycode(SC_KP_B)
+    K_KP_C                  =  0x400000beu, // scancode_to_keycode(SC_KP_C)
+    K_KP_D                  =  0x400000bfu, // scancode_to_keycode(SC_KP_D)
+    K_KP_E                  =  0x400000c0u, // scancode_to_keycode(SC_KP_E)
+    K_KP_F                  =  0x400000c1u, // scancode_to_keycode(SC_KP_F)
+    K_KP_XOR                =  0x400000c2u, // scancode_to_keycode(SC_KP_XOR)
+    K_KP_POWER              =  0x400000c3u, // scancode_to_keycode(SC_KP_POWER)
+    K_KP_PERCENT            =  0x400000c4u, // scancode_to_keycode(SC_KP_PERCENT)
+    K_KP_LESS               =  0x400000c5u, // scancode_to_keycode(SC_KP_LESS)
+    K_KP_GREATER            =  0x400000c6u, // scancode_to_keycode(SC_KP_GREATER)
+    K_KP_AMPERSAND          =  0x400000c7u, // scancode_to_keycode(SC_KP_AMPERSAND)
+    K_KP_DBLAMPERSAND       =  0x400000c8u, // scancode_to_keycode(SC_KP_DBLAMPERSAND)
+    K_KP_VERTICALBAR        =  0x400000c9u, // scancode_to_keycode(SC_KP_VERTICALBAR)
+    K_KP_DBLVERTICALBAR     =  0x400000cau, // scancode_to_keycode(SC_KP_DBLVERTICALBAR)
+    K_KP_COLON              =  0x400000cbu, // scancode_to_keycode(SC_KP_COLON)
+    K_KP_HASH               =  0x400000ccu, // scancode_to_keycode(SC_KP_HASH)
+    K_KP_SPACE              =  0x400000cdu, // scancode_to_keycode(SC_KP_SPACE)
+    K_KP_AT                 =  0x400000ceu, // scancode_to_keycode(SC_KP_AT)
+    K_KP_EXCLAM             =  0x400000cfu, // scancode_to_keycode(SC_KP_EXCLAM)
+    K_KP_MEMSTORE           =  0x400000d0u, // scancode_to_keycode(SC_KP_MEMSTORE)
+    K_KP_MEMRECALL          =  0x400000d1u, // scancode_to_keycode(SC_KP_MEMRECALL)
+    K_KP_MEMCLEAR           =  0x400000d2u, // scancode_to_keycode(SC_KP_MEMCLEAR)
+    K_KP_MEMADD             =  0x400000d3u, // scancode_to_keycode(SC_KP_MEMADD)
+    K_KP_MEMSUBTRACT        =  0x400000d4u, // scancode_to_keycode(SC_KP_MEMSUBTRACT)
+    K_KP_MEMMULTIPLY        =  0x400000d5u, // scancode_to_keycode(SC_KP_MEMMULTIPLY)
+    K_KP_MEMDIVIDE          =  0x400000d6u, // scancode_to_keycode(SC_KP_MEMDIVIDE)
+    K_KP_PLUSMINUS          =  0x400000d7u, // scancode_to_keycode(SC_KP_PLUSMINUS)
+    K_KP_CLEAR              =  0x400000d8u, // scancode_to_keycode(SC_KP_CLEAR)
+    K_KP_CLEARENTRY         =  0x400000d9u, // scancode_to_keycode(SC_KP_CLEARENTRY)
+    K_KP_BINARY             =  0x400000dau, // scancode_to_keycode(SC_KP_BINARY)
+    K_KP_OCTAL              =  0x400000dbu, // scancode_to_keycode(SC_KP_OCTAL)
+    K_KP_DECIMAL            =  0x400000dcu, // scancode_to_keycode(SC_KP_DECIMAL)
+    K_KP_HEXADECIMAL        =  0x400000ddu, // scancode_to_keycode(SC_KP_HEXADECIMAL)
+    K_LCTRL                 =  0x400000e0u, // scancode_to_keycode(SC_LCTRL)
+    K_LSHIFT                =  0x400000e1u, // scancode_to_keycode(SC_LSHIFT)
+    K_LALT                  =  0x400000e2u, // scancode_to_keycode(SC_LALT)
+    K_LGUI                  =  0x400000e3u, // scancode_to_keycode(SC_LGUI)
+    K_RCTRL                 =  0x400000e4u, // scancode_to_keycode(SC_RCTRL)
+    K_RSHIFT                =  0x400000e5u, // scancode_to_keycode(SC_RSHIFT)
+    K_RALT                  =  0x400000e6u, // scancode_to_keycode(SC_RALT)
+    K_RGUI                  =  0x400000e7u, // scancode_to_keycode(SC_RGUI)
+    K_MODE                  =  0x40000101u, // scancode_to_keycode(SC_MODE)
+    K_SLEEP                 =  0x40000102u, // scancode_to_keycode(SC_SLEEP)
+    K_WAKE                  =  0x40000103u, // scancode_to_keycode(SC_WAKE)
+    K_CHANNEL_INCREMENT     =  0x40000104u, // scancode_to_keycode(SC_CHANNEL_INCREMENT)
+    K_CHANNEL_DECREMENT     =  0x40000105u, // scancode_to_keycode(SC_CHANNEL_DECREMENT)
+    K_MEDIA_PLAY            =  0x40000106u, // scancode_to_keycode(SC_MEDIA_PLAY)
+    K_MEDIA_PAUSE           =  0x40000107u, // scancode_to_keycode(SC_MEDIA_PAUSE)
+    K_MEDIA_RECORD          =  0x40000108u, // scancode_to_keycode(SC_MEDIA_RECORD)
+    K_MEDIA_FAST_FORWARD    =  0x40000109u, // scancode_to_keycode(SC_MEDIA_FAST_FORWARD)
+    K_MEDIA_REWIND          =  0x4000010au, // scancode_to_keycode(SC_MEDIA_REWIND)
+    K_MEDIA_NEXT_TRACK      =  0x4000010bu, // scancode_to_keycode(SC_MEDIA_NEXT_TRACK)
+    K_MEDIA_PREVIOUS_TRACK  =  0x4000010cu, // scancode_to_keycode(SC_MEDIA_PREVIOUS_TRACK)
+    K_MEDIA_STOP            =  0x4000010du, // scancode_to_keycode(SC_MEDIA_STOP)
+    K_MEDIA_EJECT           =  0x4000010eu, // scancode_to_keycode(SC_MEDIA_EJECT)
+    K_MEDIA_PLAY_PAUSE      =  0x4000010fu, // scancode_to_keycode(SC_MEDIA_PLAY_PAUSE)
+    K_MEDIA_SELECT          =  0x40000110u, // scancode_to_keycode(SC_MEDIA_SELECT)
+    K_AC_NEW                =  0x40000111u, // scancode_to_keycode(SC_AC_NEW)
+    K_AC_OPEN               =  0x40000112u, // scancode_to_keycode(SC_AC_OPEN)
+    K_AC_CLOSE              =  0x40000113u, // scancode_to_keycode(SC_AC_CLOSE)
+    K_AC_EXIT               =  0x40000114u, // scancode_to_keycode(SC_AC_EXIT)
+    K_AC_SAVE               =  0x40000115u, // scancode_to_keycode(SC_AC_SAVE)
+    K_AC_PRINT              =  0x40000116u, // scancode_to_keycode(SC_AC_PRINT)
+    K_AC_PROPERTIES         =  0x40000117u, // scancode_to_keycode(SC_AC_PROPERTIES)
+    K_AC_SEARCH             =  0x40000118u, // scancode_to_keycode(SC_AC_SEARCH)
+    K_AC_HOME               =  0x40000119u, // scancode_to_keycode(SC_AC_HOME)
+    K_AC_BACK               =  0x4000011au, // scancode_to_keycode(SC_AC_BACK)
+    K_AC_FORWARD            =  0x4000011bu, // scancode_to_keycode(SC_AC_FORWARD)
+    K_AC_STOP               =  0x4000011cu, // scancode_to_keycode(SC_AC_STOP)
+    K_AC_REFRESH            =  0x4000011du, // scancode_to_keycode(SC_AC_REFRESH)
+    K_AC_BOOKMARKS          =  0x4000011eu, // scancode_to_keycode(SC_AC_BOOKMARKS)
+    K_SOFTLEFT              =  0x4000011fu, // scancode_to_keycode(SC_SOFTLEFT)
+    K_SOFTRIGHT             =  0x40000120u, // scancode_to_keycode(SC_SOFTRIGHT)
+    K_CALL                  =  0x40000121u, // scancode_to_keycode(SC_CALL)
+    K_ENDCALL               =  0x40000122u, // scancode_to_keycode(SC_ENDCALL)
+}
 
-const Keycode SDLK_UNKNOWN               =  (Keycode)0x00000000u; // 0
-const Keycode SDLK_RETURN                =  (Keycode)0x0000000du; // '\r'
-const Keycode SDLK_ESCAPE                =  (Keycode)0x0000001bu; // '\x1B'
-const Keycode SDLK_BACKSPACE             =  (Keycode)0x00000008u; // '\b'
-const Keycode SDLK_TAB                   =  (Keycode)0x00000009u; // '\t'
-const Keycode SDLK_SPACE                 =  (Keycode)0x00000020u; // ' '
-const Keycode SDLK_EXCLAIM               =  (Keycode)0x00000021u; // '!'
-const Keycode SDLK_DBLAPOSTROPHE         =  (Keycode)0x00000022u; // '"'
-const Keycode SDLK_HASH                  =  (Keycode)0x00000023u; // '#'
-const Keycode SDLK_DOLLAR                =  (Keycode)0x00000024u; // '$'
-const Keycode SDLK_PERCENT               =  (Keycode)0x00000025u; // '%'
-const Keycode SDLK_AMPERSAND             =  (Keycode)0x00000026u; // '&'
-const Keycode SDLK_APOSTROPHE            =  (Keycode)0x00000027u; // '\''
-const Keycode SDLK_LEFTPAREN             =  (Keycode)0x00000028u; // '('
-const Keycode SDLK_RIGHTPAREN            =  (Keycode)0x00000029u; // ')'
-const Keycode SDLK_ASTERISK              =  (Keycode)0x0000002au; // '*'
-const Keycode SDLK_PLUS                  =  (Keycode)0x0000002bu; // '+'
-const Keycode SDLK_COMMA                 =  (Keycode)0x0000002cu; // ','
-const Keycode SDLK_MINUS                 =  (Keycode)0x0000002du; // '-'
-const Keycode SDLK_PERIOD                =  (Keycode)0x0000002eu; // '.'
-const Keycode SDLK_SLASH                 =  (Keycode)0x0000002fu; // '/'
-const Keycode SDLK_0                     =  (Keycode)0x00000030u; // '0'
-const Keycode SDLK_1                     =  (Keycode)0x00000031u; // '1'
-const Keycode SDLK_2                     =  (Keycode)0x00000032u; // '2'
-const Keycode SDLK_3                     =  (Keycode)0x00000033u; // '3'
-const Keycode SDLK_4                     =  (Keycode)0x00000034u; // '4'
-const Keycode SDLK_5                     =  (Keycode)0x00000035u; // '5'
-const Keycode SDLK_6                     =  (Keycode)0x00000036u; // '6'
-const Keycode SDLK_7                     =  (Keycode)0x00000037u; // '7'
-const Keycode SDLK_8                     =  (Keycode)0x00000038u; // '8'
-const Keycode SDLK_9                     =  (Keycode)0x00000039u; // '9'
-const Keycode SDLK_COLON                 =  (Keycode)0x0000003au; // ':'
-const Keycode SDLK_SEMICOLON             =  (Keycode)0x0000003bu; // ';'
-const Keycode SDLK_LESS                  =  (Keycode)0x0000003cu; // '<'
-const Keycode SDLK_EQUALS                =  (Keycode)0x0000003du; // '='
-const Keycode SDLK_GREATER               =  (Keycode)0x0000003eu; // '>'
-const Keycode SDLK_QUESTION              =  (Keycode)0x0000003fu; // '?'
-const Keycode SDLK_AT                    =  (Keycode)0x00000040u; // '@'
-const Keycode SDLK_LEFTBRACKET           =  (Keycode)0x0000005bu; // '['
-const Keycode SDLK_BACKSLASH             =  (Keycode)0x0000005cu; // '\\'
-const Keycode SDLK_RIGHTBRACKET          =  (Keycode)0x0000005du; // ']'
-const Keycode SDLK_CARET                 =  (Keycode)0x0000005eu; // '^'
-const Keycode SDLK_UNDERSCORE            =  (Keycode)0x0000005fu; // '_'
-const Keycode SDLK_GRAVE                 =  (Keycode)0x00000060u; // '`'
-const Keycode SDLK_A                     =  (Keycode)0x00000061u; // 'a'
-const Keycode SDLK_B                     =  (Keycode)0x00000062u; // 'b'
-const Keycode SDLK_C                     =  (Keycode)0x00000063u; // 'c'
-const Keycode SDLK_D                     =  (Keycode)0x00000064u; // 'd'
-const Keycode SDLK_E                     =  (Keycode)0x00000065u; // 'e'
-const Keycode SDLK_F                     =  (Keycode)0x00000066u; // 'f'
-const Keycode SDLK_G                     =  (Keycode)0x00000067u; // 'g'
-const Keycode SDLK_H                     =  (Keycode)0x00000068u; // 'h'
-const Keycode SDLK_I                     =  (Keycode)0x00000069u; // 'i'
-const Keycode SDLK_J                     =  (Keycode)0x0000006au; // 'j'
-const Keycode SDLK_K                     =  (Keycode)0x0000006bu; // 'k'
-const Keycode SDLK_L                     =  (Keycode)0x0000006cu; // 'l'
-const Keycode SDLK_M                     =  (Keycode)0x0000006du; // 'm'
-const Keycode SDLK_N                     =  (Keycode)0x0000006eu; // 'n'
-const Keycode SDLK_O                     =  (Keycode)0x0000006fu; // 'o'
-const Keycode SDLK_P                     =  (Keycode)0x00000070u; // 'p'
-const Keycode SDLK_Q                     =  (Keycode)0x00000071u; // 'q'
-const Keycode SDLK_R                     =  (Keycode)0x00000072u; // 'r'
-const Keycode SDLK_S                     =  (Keycode)0x00000073u; // 's'
-const Keycode SDLK_T                     =  (Keycode)0x00000074u; // 't'
-const Keycode SDLK_U                     =  (Keycode)0x00000075u; // 'u'
-const Keycode SDLK_V                     =  (Keycode)0x00000076u; // 'v'
-const Keycode SDLK_W                     =  (Keycode)0x00000077u; // 'w'
-const Keycode SDLK_X                     =  (Keycode)0x00000078u; // 'x'
-const Keycode SDLK_Y                     =  (Keycode)0x00000079u; // 'y'
-const Keycode SDLK_Z                     =  (Keycode)0x0000007au; // 'z'
-const Keycode SDLK_LEFTBRACE             =  (Keycode)0x0000007bu; // '{'
-const Keycode SDLK_PIPE                  =  (Keycode)0x0000007cu; // '|'
-const Keycode SDLK_RIGHTBRACE            =  (Keycode)0x0000007du; // '}'
-const Keycode SDLK_TILDE                 =  (Keycode)0x0000007eu; // '~'
-const Keycode SDLK_DELETE                =  (Keycode)0x0000007fu; // '\x7F'
-const Keycode SDLK_PLUSMINUS             =  (Keycode)0x000000b1u; // '±'
-const Keycode SDLK_CAPSLOCK              =  (Keycode)0x40000039u; // scancode_to_keycode(SC_CAPSLOCK)
-const Keycode SDLK_F1                    =  (Keycode)0x4000003au; // scancode_to_keycode(SC_F1)
-const Keycode SDLK_F2                    =  (Keycode)0x4000003bu; // scancode_to_keycode(SC_F2)
-const Keycode SDLK_F3                    =  (Keycode)0x4000003cu; // scancode_to_keycode(SC_F3)
-const Keycode SDLK_F4                    =  (Keycode)0x4000003du; // scancode_to_keycode(SC_F4)
-const Keycode SDLK_F5                    =  (Keycode)0x4000003eu; // scancode_to_keycode(SC_F5)
-const Keycode SDLK_F6                    =  (Keycode)0x4000003fu; // scancode_to_keycode(SC_F6)
-const Keycode SDLK_F7                    =  (Keycode)0x40000040u; // scancode_to_keycode(SC_F7)
-const Keycode SDLK_F8                    =  (Keycode)0x40000041u; // scancode_to_keycode(SC_F8)
-const Keycode SDLK_F9                    =  (Keycode)0x40000042u; // scancode_to_keycode(SC_F9)
-const Keycode SDLK_F10                   =  (Keycode)0x40000043u; // scancode_to_keycode(SC_F10)
-const Keycode SDLK_F11                   =  (Keycode)0x40000044u; // scancode_to_keycode(SC_F11)
-const Keycode SDLK_F12                   =  (Keycode)0x40000045u; // scancode_to_keycode(SC_F12)
-const Keycode SDLK_PRINTSCREEN           =  (Keycode)0x40000046u; // scancode_to_keycode(SC_PRINTSCREEN)
-const Keycode SDLK_SCROLLLOCK            =  (Keycode)0x40000047u; // scancode_to_keycode(SC_SCROLLLOCK)
-const Keycode SDLK_PAUSE                 =  (Keycode)0x40000048u; // scancode_to_keycode(SC_PAUSE)
-const Keycode SDLK_INSERT                =  (Keycode)0x40000049u; // scancode_to_keycode(SC_INSERT)
-const Keycode SDLK_HOME                  =  (Keycode)0x4000004au; // scancode_to_keycode(SC_HOME)
-const Keycode SDLK_PAGEUP                =  (Keycode)0x4000004bu; // scancode_to_keycode(SC_PAGEUP)
-const Keycode SDLK_END                   =  (Keycode)0x4000004du; // scancode_to_keycode(SC_END)
-const Keycode SDLK_PAGEDOWN              =  (Keycode)0x4000004eu; // scancode_to_keycode(SC_PAGEDOWN)
-const Keycode SDLK_RIGHT                 =  (Keycode)0x4000004fu; // scancode_to_keycode(SC_RIGHT)
-const Keycode SDLK_LEFT                  =  (Keycode)0x40000050u; // scancode_to_keycode(SC_LEFT)
-const Keycode SDLK_DOWN                  =  (Keycode)0x40000051u; // scancode_to_keycode(SC_DOWN)
-const Keycode SDLK_UP                    =  (Keycode)0x40000052u; // scancode_to_keycode(SC_UP)
-const Keycode SDLK_NUMLOCKCLEAR          =  (Keycode)0x40000053u; // scancode_to_keycode(SC_NUMLOCKCLEAR)
-const Keycode SDLK_KP_DIVIDE             =  (Keycode)0x40000054u; // scancode_to_keycode(SC_KP_DIVIDE)
-const Keycode SDLK_KP_MULTIPLY           =  (Keycode)0x40000055u; // scancode_to_keycode(SC_KP_MULTIPLY)
-const Keycode SDLK_KP_MINUS              =  (Keycode)0x40000056u; // scancode_to_keycode(SC_KP_MINUS)
-const Keycode SDLK_KP_PLUS               =  (Keycode)0x40000057u; // scancode_to_keycode(SC_KP_PLUS)
-const Keycode SDLK_KP_ENTER              =  (Keycode)0x40000058u; // scancode_to_keycode(SC_KP_ENTER)
-const Keycode SDLK_KP_1                  =  (Keycode)0x40000059u; // scancode_to_keycode(SC_KP_1)
-const Keycode SDLK_KP_2                  =  (Keycode)0x4000005au; // scancode_to_keycode(SC_KP_2)
-const Keycode SDLK_KP_3                  =  (Keycode)0x4000005bu; // scancode_to_keycode(SC_KP_3)
-const Keycode SDLK_KP_4                  =  (Keycode)0x4000005cu; // scancode_to_keycode(SC_KP_4)
-const Keycode SDLK_KP_5                  =  (Keycode)0x4000005du; // scancode_to_keycode(SC_KP_5)
-const Keycode SDLK_KP_6                  =  (Keycode)0x4000005eu; // scancode_to_keycode(SC_KP_6)
-const Keycode SDLK_KP_7                  =  (Keycode)0x4000005fu; // scancode_to_keycode(SC_KP_7)
-const Keycode SDLK_KP_8                  =  (Keycode)0x40000060u; // scancode_to_keycode(SC_KP_8)
-const Keycode SDLK_KP_9                  =  (Keycode)0x40000061u; // scancode_to_keycode(SC_KP_9)
-const Keycode SDLK_KP_0                  =  (Keycode)0x40000062u; // scancode_to_keycode(SC_KP_0)
-const Keycode SDLK_KP_PERIOD             =  (Keycode)0x40000063u; // scancode_to_keycode(SC_KP_PERIOD)
-const Keycode SDLK_APPLICATION           =  (Keycode)0x40000065u; // scancode_to_keycode(SC_APPLICATION)
-const Keycode SDLK_POWER                 =  (Keycode)0x40000066u; // scancode_to_keycode(SC_POWER)
-const Keycode SDLK_KP_EQUALS             =  (Keycode)0x40000067u; // scancode_to_keycode(SC_KP_EQUALS)
-const Keycode SDLK_F13                   =  (Keycode)0x40000068u; // scancode_to_keycode(SC_F13)
-const Keycode SDLK_F14                   =  (Keycode)0x40000069u; // scancode_to_keycode(SC_F14)
-const Keycode SDLK_F15                   =  (Keycode)0x4000006au; // scancode_to_keycode(SC_F15)
-const Keycode SDLK_F16                   =  (Keycode)0x4000006bu; // scancode_to_keycode(SC_F16)
-const Keycode SDLK_F17                   =  (Keycode)0x4000006cu; // scancode_to_keycode(SC_F17)
-const Keycode SDLK_F18                   =  (Keycode)0x4000006du; // scancode_to_keycode(SC_F18)
-const Keycode SDLK_F19                   =  (Keycode)0x4000006eu; // scancode_to_keycode(SC_F19)
-const Keycode SDLK_F20                   =  (Keycode)0x4000006fu; // scancode_to_keycode(SC_F20)
-const Keycode SDLK_F21                   =  (Keycode)0x40000070u; // scancode_to_keycode(SC_F21)
-const Keycode SDLK_F22                   =  (Keycode)0x40000071u; // scancode_to_keycode(SC_F22)
-const Keycode SDLK_F23                   =  (Keycode)0x40000072u; // scancode_to_keycode(SC_F23)
-const Keycode SDLK_F24                   =  (Keycode)0x40000073u; // scancode_to_keycode(SC_F24)
-const Keycode SDLK_EXECUTE               =  (Keycode)0x40000074u; // scancode_to_keycode(SC_EXECUTE)
-const Keycode SDLK_HELP                  =  (Keycode)0x40000075u; // scancode_to_keycode(SC_HELP)
-const Keycode SDLK_MENU                  =  (Keycode)0x40000076u; // scancode_to_keycode(SC_MENU)
-const Keycode SDLK_SELECT                =  (Keycode)0x40000077u; // scancode_to_keycode(SC_SELECT)
-const Keycode SDLK_STOP                  =  (Keycode)0x40000078u; // scancode_to_keycode(SC_STOP)
-const Keycode SDLK_AGAIN                 =  (Keycode)0x40000079u; // scancode_to_keycode(SC_AGAIN)
-const Keycode SDLK_UNDO                  =  (Keycode)0x4000007au; // scancode_to_keycode(SC_UNDO)
-const Keycode SDLK_CUT                   =  (Keycode)0x4000007bu; // scancode_to_keycode(SC_CUT)
-const Keycode SDLK_COPY                  =  (Keycode)0x4000007cu; // scancode_to_keycode(SC_COPY)
-const Keycode SDLK_PASTE                 =  (Keycode)0x4000007du; // scancode_to_keycode(SC_PASTE)
-const Keycode SDLK_FIND                  =  (Keycode)0x4000007eu; // scancode_to_keycode(SC_FIND)
-const Keycode SDLK_MUTE                  =  (Keycode)0x4000007fu; // scancode_to_keycode(SC_MUTE)
-const Keycode SDLK_VOLUMEUP              =  (Keycode)0x40000080u; // scancode_to_keycode(SC_VOLUMEUP)
-const Keycode SDLK_VOLUMEDOWN            =  (Keycode)0x40000081u; // scancode_to_keycode(SC_VOLUMEDOWN)
-const Keycode SDLK_KP_COMMA              =  (Keycode)0x40000085u; // scancode_to_keycode(SC_KP_COMMA)
-const Keycode SDLK_KP_EQUALSAS400        =  (Keycode)0x40000086u; // scancode_to_keycode(SC_KP_EQUALSAS400)
-const Keycode SDLK_ALTERASE              =  (Keycode)0x40000099u; // scancode_to_keycode(SC_ALTERASE)
-const Keycode SDLK_SYSREQ                =  (Keycode)0x4000009au; // scancode_to_keycode(SC_SYSREQ)
-const Keycode SDLK_CANCEL                =  (Keycode)0x4000009bu; // scancode_to_keycode(SC_CANCEL)
-const Keycode SDLK_CLEAR                 =  (Keycode)0x4000009cu; // scancode_to_keycode(SC_CLEAR)
-const Keycode SDLK_PRIOR                 =  (Keycode)0x4000009du; // scancode_to_keycode(SC_PRIOR)
-const Keycode SDLK_RETURN2               =  (Keycode)0x4000009eu; // scancode_to_keycode(SC_RETURN2)
-const Keycode SDLK_SEPARATOR             =  (Keycode)0x4000009fu; // scancode_to_keycode(SC_SEPARATOR)
-const Keycode SDLK_OUT                   =  (Keycode)0x400000a0u; // scancode_to_keycode(SC_OUT)
-const Keycode SDLK_OPER                  =  (Keycode)0x400000a1u; // scancode_to_keycode(SC_OPER)
-const Keycode SDLK_CLEARAGAIN            =  (Keycode)0x400000a2u; // scancode_to_keycode(SC_CLEARAGAIN)
-const Keycode SDLK_CRSEL                 =  (Keycode)0x400000a3u; // scancode_to_keycode(SC_CRSEL)
-const Keycode SDLK_EXSEL                 =  (Keycode)0x400000a4u; // scancode_to_keycode(SC_EXSEL)
-const Keycode SDLK_KP_00                 =  (Keycode)0x400000b0u; // scancode_to_keycode(SC_KP_00)
-const Keycode SDLK_KP_000                =  (Keycode)0x400000b1u; // scancode_to_keycode(SC_KP_000)
-const Keycode SDLK_THOUSANDSSEPARATOR    =  (Keycode)0x400000b2u; // scancode_to_keycode(SC_THOUSANDSSEPARATOR)
-const Keycode SDLK_DECIMALSEPARATOR      =  (Keycode)0x400000b3u; // scancode_to_keycode(SC_DECIMALSEPARATOR)
-const Keycode SDLK_CURRENCYUNIT          =  (Keycode)0x400000b4u; // scancode_to_keycode(SC_CURRENCYUNIT)
-const Keycode SDLK_CURRENCYSUBUNIT       =  (Keycode)0x400000b5u; // scancode_to_keycode(SC_CURRENCYSUBUNIT)
-const Keycode SDLK_KP_LEFTPAREN          =  (Keycode)0x400000b6u; // scancode_to_keycode(SC_KP_LEFTPAREN)
-const Keycode SDLK_KP_RIGHTPAREN         =  (Keycode)0x400000b7u; // scancode_to_keycode(SC_KP_RIGHTPAREN)
-const Keycode SDLK_KP_LEFTBRACE          =  (Keycode)0x400000b8u; // scancode_to_keycode(SC_KP_LEFTBRACE)
-const Keycode SDLK_KP_RIGHTBRACE         =  (Keycode)0x400000b9u; // scancode_to_keycode(SC_KP_RIGHTBRACE)
-const Keycode SDLK_KP_TAB                =  (Keycode)0x400000bau; // scancode_to_keycode(SC_KP_TAB)
-const Keycode SDLK_KP_BACKSPACE          =  (Keycode)0x400000bbu; // scancode_to_keycode(SC_KP_BACKSPACE)
-const Keycode SDLK_KP_A                  =  (Keycode)0x400000bcu; // scancode_to_keycode(SC_KP_A)
-const Keycode SDLK_KP_B                  =  (Keycode)0x400000bdu; // scancode_to_keycode(SC_KP_B)
-const Keycode SDLK_KP_C                  =  (Keycode)0x400000beu; // scancode_to_keycode(SC_KP_C)
-const Keycode SDLK_KP_D                  =  (Keycode)0x400000bfu; // scancode_to_keycode(SC_KP_D)
-const Keycode SDLK_KP_E                  =  (Keycode)0x400000c0u; // scancode_to_keycode(SC_KP_E)
-const Keycode SDLK_KP_F                  =  (Keycode)0x400000c1u; // scancode_to_keycode(SC_KP_F)
-const Keycode SDLK_KP_XOR                =  (Keycode)0x400000c2u; // scancode_to_keycode(SC_KP_XOR)
-const Keycode SDLK_KP_POWER              =  (Keycode)0x400000c3u; // scancode_to_keycode(SC_KP_POWER)
-const Keycode SDLK_KP_PERCENT            =  (Keycode)0x400000c4u; // scancode_to_keycode(SC_KP_PERCENT)
-const Keycode SDLK_KP_LESS               =  (Keycode)0x400000c5u; // scancode_to_keycode(SC_KP_LESS)
-const Keycode SDLK_KP_GREATER            =  (Keycode)0x400000c6u; // scancode_to_keycode(SC_KP_GREATER)
-const Keycode SDLK_KP_AMPERSAND          =  (Keycode)0x400000c7u; // scancode_to_keycode(SC_KP_AMPERSAND)
-const Keycode SDLK_KP_DBLAMPERSAND       =  (Keycode)0x400000c8u; // scancode_to_keycode(SC_KP_DBLAMPERSAND)
-const Keycode SDLK_KP_VERTICALBAR        =  (Keycode)0x400000c9u; // scancode_to_keycode(SC_KP_VERTICALBAR)
-const Keycode SDLK_KP_DBLVERTICALBAR     =  (Keycode)0x400000cau; // scancode_to_keycode(SC_KP_DBLVERTICALBAR)
-const Keycode SDLK_KP_COLON              =  (Keycode)0x400000cbu; // scancode_to_keycode(SC_KP_COLON)
-const Keycode SDLK_KP_HASH               =  (Keycode)0x400000ccu; // scancode_to_keycode(SC_KP_HASH)
-const Keycode SDLK_KP_SPACE              =  (Keycode)0x400000cdu; // scancode_to_keycode(SC_KP_SPACE)
-const Keycode SDLK_KP_AT                 =  (Keycode)0x400000ceu; // scancode_to_keycode(SC_KP_AT)
-const Keycode SDLK_KP_EXCLAM             =  (Keycode)0x400000cfu; // scancode_to_keycode(SC_KP_EXCLAM)
-const Keycode SDLK_KP_MEMSTORE           =  (Keycode)0x400000d0u; // scancode_to_keycode(SC_KP_MEMSTORE)
-const Keycode SDLK_KP_MEMRECALL          =  (Keycode)0x400000d1u; // scancode_to_keycode(SC_KP_MEMRECALL)
-const Keycode SDLK_KP_MEMCLEAR           =  (Keycode)0x400000d2u; // scancode_to_keycode(SC_KP_MEMCLEAR)
-const Keycode SDLK_KP_MEMADD             =  (Keycode)0x400000d3u; // scancode_to_keycode(SC_KP_MEMADD)
-const Keycode SDLK_KP_MEMSUBTRACT        =  (Keycode)0x400000d4u; // scancode_to_keycode(SC_KP_MEMSUBTRACT)
-const Keycode SDLK_KP_MEMMULTIPLY        =  (Keycode)0x400000d5u; // scancode_to_keycode(SC_KP_MEMMULTIPLY)
-const Keycode SDLK_KP_MEMDIVIDE          =  (Keycode)0x400000d6u; // scancode_to_keycode(SC_KP_MEMDIVIDE)
-const Keycode SDLK_KP_PLUSMINUS          =  (Keycode)0x400000d7u; // scancode_to_keycode(SC_KP_PLUSMINUS)
-const Keycode SDLK_KP_CLEAR              =  (Keycode)0x400000d8u; // scancode_to_keycode(SC_KP_CLEAR)
-const Keycode SDLK_KP_CLEARENTRY         =  (Keycode)0x400000d9u; // scancode_to_keycode(SC_KP_CLEARENTRY)
-const Keycode SDLK_KP_BINARY             =  (Keycode)0x400000dau; // scancode_to_keycode(SC_KP_BINARY)
-const Keycode SDLK_KP_OCTAL              =  (Keycode)0x400000dbu; // scancode_to_keycode(SC_KP_OCTAL)
-const Keycode SDLK_KP_DECIMAL            =  (Keycode)0x400000dcu; // scancode_to_keycode(SC_KP_DECIMAL)
-const Keycode SDLK_KP_HEXADECIMAL        =  (Keycode)0x400000ddu; // scancode_to_keycode(SC_KP_HEXADECIMAL)
-const Keycode SDLK_LCTRL                 =  (Keycode)0x400000e0u; // scancode_to_keycode(SC_LCTRL)
-const Keycode SDLK_LSHIFT                =  (Keycode)0x400000e1u; // scancode_to_keycode(SC_LSHIFT)
-const Keycode SDLK_LALT                  =  (Keycode)0x400000e2u; // scancode_to_keycode(SC_LALT)
-const Keycode SDLK_LGUI                  =  (Keycode)0x400000e3u; // scancode_to_keycode(SC_LGUI)
-const Keycode SDLK_RCTRL                 =  (Keycode)0x400000e4u; // scancode_to_keycode(SC_RCTRL)
-const Keycode SDLK_RSHIFT                =  (Keycode)0x400000e5u; // scancode_to_keycode(SC_RSHIFT)
-const Keycode SDLK_RALT                  =  (Keycode)0x400000e6u; // scancode_to_keycode(SC_RALT)
-const Keycode SDLK_RGUI                  =  (Keycode)0x400000e7u; // scancode_to_keycode(SC_RGUI)
-const Keycode SDLK_MODE                  =  (Keycode)0x40000101u; // scancode_to_keycode(SC_MODE)
-const Keycode SDLK_SLEEP                 =  (Keycode)0x40000102u; // scancode_to_keycode(SC_SLEEP)
-const Keycode SDLK_WAKE                  =  (Keycode)0x40000103u; // scancode_to_keycode(SC_WAKE)
-const Keycode SDLK_CHANNEL_INCREMENT     =  (Keycode)0x40000104u; // scancode_to_keycode(SC_CHANNEL_INCREMENT)
-const Keycode SDLK_CHANNEL_DECREMENT     =  (Keycode)0x40000105u; // scancode_to_keycode(SC_CHANNEL_DECREMENT)
-const Keycode SDLK_MEDIA_PLAY            =  (Keycode)0x40000106u; // scancode_to_keycode(SC_MEDIA_PLAY)
-const Keycode SDLK_MEDIA_PAUSE           =  (Keycode)0x40000107u; // scancode_to_keycode(SC_MEDIA_PAUSE)
-const Keycode SDLK_MEDIA_RECORD          =  (Keycode)0x40000108u; // scancode_to_keycode(SC_MEDIA_RECORD)
-const Keycode SDLK_MEDIA_FAST_FORWARD    =  (Keycode)0x40000109u; // scancode_to_keycode(SC_MEDIA_FAST_FORWARD)
-const Keycode SDLK_MEDIA_REWIND          =  (Keycode)0x4000010au; // scancode_to_keycode(SC_MEDIA_REWIND)
-const Keycode SDLK_MEDIA_NEXT_TRACK      =  (Keycode)0x4000010bu; // scancode_to_keycode(SC_MEDIA_NEXT_TRACK)
-const Keycode SDLK_MEDIA_PREVIOUS_TRACK  =  (Keycode)0x4000010cu; // scancode_to_keycode(SC_MEDIA_PREVIOUS_TRACK)
-const Keycode SDLK_MEDIA_STOP            =  (Keycode)0x4000010du; // scancode_to_keycode(SC_MEDIA_STOP)
-const Keycode SDLK_MEDIA_EJECT           =  (Keycode)0x4000010eu; // scancode_to_keycode(SC_MEDIA_EJECT)
-const Keycode SDLK_MEDIA_PLAY_PAUSE      =  (Keycode)0x4000010fu; // scancode_to_keycode(SC_MEDIA_PLAY_PAUSE)
-const Keycode SDLK_MEDIA_SELECT          =  (Keycode)0x40000110u; // scancode_to_keycode(SC_MEDIA_SELECT)
-const Keycode SDLK_AC_NEW                =  (Keycode)0x40000111u; // scancode_to_keycode(SC_AC_NEW)
-const Keycode SDLK_AC_OPEN               =  (Keycode)0x40000112u; // scancode_to_keycode(SC_AC_OPEN)
-const Keycode SDLK_AC_CLOSE              =  (Keycode)0x40000113u; // scancode_to_keycode(SC_AC_CLOSE)
-const Keycode SDLK_AC_EXIT               =  (Keycode)0x40000114u; // scancode_to_keycode(SC_AC_EXIT)
-const Keycode SDLK_AC_SAVE               =  (Keycode)0x40000115u; // scancode_to_keycode(SC_AC_SAVE)
-const Keycode SDLK_AC_PRINT              =  (Keycode)0x40000116u; // scancode_to_keycode(SC_AC_PRINT)
-const Keycode SDLK_AC_PROPERTIES         =  (Keycode)0x40000117u; // scancode_to_keycode(SC_AC_PROPERTIES)
-const Keycode SDLK_AC_SEARCH             =  (Keycode)0x40000118u; // scancode_to_keycode(SC_AC_SEARCH)
-const Keycode SDLK_AC_HOME               =  (Keycode)0x40000119u; // scancode_to_keycode(SC_AC_HOME)
-const Keycode SDLK_AC_BACK               =  (Keycode)0x4000011au; // scancode_to_keycode(SC_AC_BACK)
-const Keycode SDLK_AC_FORWARD            =  (Keycode)0x4000011bu; // scancode_to_keycode(SC_AC_FORWARD)
-const Keycode SDLK_AC_STOP               =  (Keycode)0x4000011cu; // scancode_to_keycode(SC_AC_STOP)
-const Keycode SDLK_AC_REFRESH            =  (Keycode)0x4000011du; // scancode_to_keycode(SC_AC_REFRESH)
-const Keycode SDLK_AC_BOOKMARKS          =  (Keycode)0x4000011eu; // scancode_to_keycode(SC_AC_BOOKMARKS)
-const Keycode SDLK_SOFTLEFT              =  (Keycode)0x4000011fu; // scancode_to_keycode(SC_SOFTLEFT)
-const Keycode SDLK_SOFTRIGHT             =  (Keycode)0x40000120u; // scancode_to_keycode(SC_SOFTRIGHT)
-const Keycode SDLK_CALL                  =  (Keycode)0x40000121u; // scancode_to_keycode(SC_CALL)
-const Keycode SDLK_ENDCALL               =  (Keycode)0x40000122u; // scancode_to_keycode(SC_ENDCALL)
-
-module sdl3::keymod;
-
-const Keymod NONE    =  (Keymod)0x0000u;
-const Keymod LSHIFT  =  (Keymod)0x0001u;
-const Keymod RSHIFT  =  (Keymod)0x0002u;
-const Keymod LCTRL   =  (Keymod)0x0040u;
-const Keymod RCTRL   =  (Keymod)0x0080u;
-const Keymod LALT    =  (Keymod)0x0100u;
-const Keymod RALT    =  (Keymod)0x0200u;
-const Keymod LGUI    =  (Keymod)0x0400u;
-const Keymod RGUI    =  (Keymod)0x0800u;
-const Keymod NUM     =  (Keymod)0x1000u;
-const Keymod CAPS    =  (Keymod)0x2000u;
-const Keymod MODE    =  (Keymod)0x4000u;
-const Keymod SCROLL  =  (Keymod)0x8000u;
-const Keymod CTRL    =  (Keymod)(LCTRL | RCTRL);
-const Keymod SHIFT   =  (Keymod)(LSHIFT | RSHIFT);
-const Keymod ALT     =  (Keymod)(LALT | RALT);
-const Keymod GUI     =  (Keymod)(LGUI | RGUI);
+constset Keymod : ushort
+{
+    NONE    =  0x0000u,
+    LSHIFT  =  0x0001u,
+    RSHIFT  =  0x0002u,
+    LCTRL   =  0x0040u,
+    RCTRL   =  0x0080u,
+    LALT    =  0x0100u,
+    RALT    =  0x0200u,
+    LGUI    =  0x0400u,
+    RGUI    =  0x0800u,
+    NUM     =  0x1000u,
+    CAPS    =  0x2000u,
+    MODE    =  0x4000u,
+    SCROLL  =  0x8000u,
+    CTRL    =  (LCTRL | RCTRL),
+    SHIFT   =  (LSHIFT | RSHIFT),
+    ALT     =  (LALT | RALT),
+    GUI     =  (LGUI | RGUI),
+}
 
 module sdl3;
 
@@ -2310,85 +2304,87 @@ macro Locale[] get_preferred_locales()
 
 module sdl3;
 
-alias LogOutputFunction = fn void(void* userdata, int category, int priority, ZString message);
+alias LogOutputFunction = fn void(void* userdata, LogCategory category, LogPriority priority, ZString message);
 
 fn void log(ZString fmt, ...) @cname("SDL_Log");
 
-fn void _log_critical(int category, ZString fmt, ...) @cname("SDL_LogCritical");
-fn void _log_debug(int category, ZString fmt, ...) @cname("SDL_LogDebug");
-fn void _log_error(int category, ZString fmt, ...) @cname("SDL_LogError");
-fn void _log_info(int category, ZString fmt, ...) @cname("SDL_LogInfo");
-fn void _log_verbose(int category, ZString fmt, ...) @cname("SDL_LogVerbose");
-fn void _log_warn(int category, ZString fmt, ...) @cname("SDL_LogWarn");
+fn void _log_critical(LogCategory category, ZString fmt, ...) @cname("SDL_LogCritical");
+fn void _log_debug(LogCategory category, ZString fmt, ...) @cname("SDL_LogDebug");
+fn void _log_error(LogCategory category, ZString fmt, ...) @cname("SDL_LogError");
+fn void _log_info(LogCategory category, ZString fmt, ...) @cname("SDL_LogInfo");
+fn void _log_verbose(LogCategory category, ZString fmt, ...) @cname("SDL_LogVerbose");
+fn void _log_warn(LogCategory category, ZString fmt, ...) @cname("SDL_LogWarn");
 
-fn void log_message(int category, int priority, ZString fmt, ...) @cname("SDL_LogMessage");
-fn int get_log_priority(int category) @cname("SDL_GetLogPriority");
+fn void log_message(LogCategory category, LogPriority priority, ZString fmt, ...) @cname("SDL_LogMessage");
+fn LogPriority get_log_priority(LogCategory category) @cname("SDL_GetLogPriority");
 fn void reset_log_priorities() @cname("SDL_ResetLogPriorities");
 fn void get_log_output_function(LogOutputFunction* callback, void** userdata) @cname("SDL_GetLogOutputFunction");
 fn void set_log_output_function(LogOutputFunction callback, void* userdata) @cname("SDL_SetLogOutputFunction");
 
-macro void log_critical(ZString fmt, ..., CInt prio = log_priority::CRITICAL)
+macro void log_critical(ZString fmt, ..., LogCategory cat = APPLICATION)
 {
-    _log_critical(prio, fmt, $vargs);
+    _log_critical(cat, fmt, $vargs);
 }
 
-macro void log_debug(ZString fmt, ..., CInt prio = log_priority::DEBUG)
+macro void log_debug(ZString fmt, ..., LogCategory cat = APPLICATION)
 {
-    _log_debug(prio, fmt, ...$vaarg);
+    _log_debug(cat, fmt, ...$vaarg);
 }
 
-macro void log_error(ZString fmt, ..., CInt prio = log_priority::ERROR)
+macro void log_error(ZString fmt, ..., LogCategory cat = APPLICATION)
 {
-    _log_error(prio, fmt, ...$vaarg);
+    _log_error(cat, fmt, ...$vaarg);
 }
 
-macro void log_info(ZString fmt, ..., CInt prio = log_priority::INFO)
+macro void log_info(ZString fmt, ..., LogCategory cat = APPLICATION)
 {
-    _log_info(prio, fmt, ...$vaarg);
+    _log_info(cat, fmt, ...$vaarg);
 }
 
-macro void log_verbose(ZString fmt, ..., CInt prio = log_priority::VERBOSE)
+macro void log_verbose(ZString fmt, ..., LogCategory cat = APPLICATION)
 {
-    _log_verbose(prio, fmt, ...$vaarg);
+    _log_verbose(cat, fmt, ...$vaarg);
 }
 
-macro void log_warn(ZString fmt, ..., CInt prio = log_priority::WARN)
+macro void log_warn(ZString fmt, ..., LogCategory cat = APPLICATION)
 {
-    _log_warn(prio, fmt, ...$vaarg);
+    _log_warn(cat, fmt, ...$vaarg);
 }
 
-module sdl3::log_priority;
+constset LogPriority : int
+{
+    VERBOSE = 1,
+    DEBUG = 2,
+    INFO = 3,
+    WARN = 4,
+    ERROR = 5,
+    CRITICAL = 6,
+    NUM_PRIORITIES = 7,
+}
 
-const int VERBOSE = 1;
-const int DEBUG = 2;
-const int INFO = 3;
-const int WARN = 4;
-const int ERROR = 5;
-const int CRITICAL = 6;
-const int NUM_PRIORITIES = 7;
-
-module sdl3::log_category;
-
-const int APPLICATION = 0;
-const int ERROR = 1;
-const int ASSERT = 2;
-const int SYSTEM = 3;
-const int AUDIO = 4;
-const int VIDEO = 5;
-const int RENDER = 6;
-const int INPUT = 7;
-const int TEST = 8;
-const int RESERVED1 = 9;
-const int RESERVED2 = 10;
-const int RESERVED3 = 11;
-const int RESERVED4 = 12;
-const int RESERVED5 = 13;
-const int RESERVED6 = 14;
-const int RESERVED7 = 15;
-const int RESERVED8 = 16;
-const int RESERVED9 = 17;
-const int RESERVED10 = 18;
-const int CUSTOM = 19;
+enum LogCategory : int
+{
+    APPLICATION,
+    ERROR,
+    ASSERT,
+    SYSTEM,
+    AUDIO,
+    VIDEO,
+    RENDER,
+    INPUT,
+    TEST,
+    RESERVED1,
+    RESERVED2,
+    RESERVED3,
+    RESERVED4,
+    RESERVED5,
+    RESERVED6,
+    RESERVED7,
+    RESERVED8,
+    RESERVED9,
+    RESERVED10,
+    CUSTOM,
+}
 
 module sdl3;
 

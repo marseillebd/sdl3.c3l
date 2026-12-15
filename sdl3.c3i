@@ -2388,11 +2388,6 @@ enum LogCategory : int
 
 module sdl3;
 
-alias MessageBoxColorType = uint;
-
-typedef MessageBoxButtonFlags = uint;
-typedef MessageBoxFlags = uint;
-
 struct MessageBoxButtonData
 {
     MessageBoxButtonFlags flags;
@@ -2407,7 +2402,7 @@ struct MessageBoxColor
 
 struct MessageBoxColorScheme
 {
-    MessageBoxColor[message_box_color_type::MAX] colors;
+    MessageBoxColor[MessageBoxColorType.MAX] colors;
 }
 
 struct MessageBoxData
@@ -2426,27 +2421,30 @@ struct MessageBoxData
 fn int show_message_box(MessageBoxData* messageboxdata, int* buttonid) @cname("SDL_ShowMessageBox");
 fn int show_simple_message_box(MessageBoxFlags flags, ZString title, ZString message, Window* window) @cname("SDL_ShowSimpleMessageBox");
 
-module sdl3::message_box_button_flags;
+constset MessageBoxButtonFlags : uint
+{
+    RETURNKEY_DEFAULT  =  0x00000001u,
+    ESCAPEKEY_DEFAULT  =  0x00000002u,
+}
 
-const MessageBoxButtonFlags RETURNKEY_DEFAULT  =  (MessageBoxButtonFlags)0x00000001u;
-const MessageBoxButtonFlags ESCAPEKEY_DEFAULT  =  (MessageBoxButtonFlags)0x00000002u;
+bitstruct MessageBoxFlags : uint
+{
+    bool error                  : 4;
+    bool warning                : 5;
+    bool information            : 6;
+    bool buttons_left_to_right  : 7;
+    bool buttons_right_to_left  : 8;
+}
 
-module sdl3::message_box_flags;
-
-const MessageBoxFlags ERROR                  =  (MessageBoxFlags)0x00000010u;
-const MessageBoxFlags WARNING                =  (MessageBoxFlags)0x00000020u;
-const MessageBoxFlags INFORMATION            =  (MessageBoxFlags)0x00000040u;
-const MessageBoxFlags BUTTONS_LEFT_TO_RIGHT  =  (MessageBoxFlags)0x00000080u;
-const MessageBoxFlags BUTTONS_RIGHT_TO_LEFT  =  (MessageBoxFlags)0x00000100u;
-
-module sdl3::message_box_color_type;
-
-const MessageBoxColorType BACKGROUND         =  (MessageBoxColorType)0;
-const MessageBoxColorType TEXT               =  (MessageBoxColorType)1;
-const MessageBoxColorType BUTTON_BORDER      =  (MessageBoxColorType)2;
-const MessageBoxColorType BUTTON_BACKGROUND  =  (MessageBoxColorType)3;
-const MessageBoxColorType BUTTON_SELECTED    =  (MessageBoxColorType)4;
-const MessageBoxColorType MAX                =  (MessageBoxColorType)5;
+enum MessageBoxColorType : uint
+{
+    BACKGROUND,
+    TEXT,
+    BUTTON_BORDER,
+    BUTTON_BACKGROUND,
+    BUTTON_SELECTED,
+    MAX,
+}
 
 module sdl3;
 
@@ -2463,10 +2461,7 @@ fn int open_url(ZString url) @cname("SDL_OpenURL");
 module sdl3;
 
 typedef Cursor = void*;
-typedef MouseButtonFlags = uint;
 typedef MouseID = uint;
-typedef MouseWheelDirection = uint;
-typedef SystemCursor = uint;
 
 fn int capture_mouse(bool enabled) @cname("SDL_CaptureMouse");
 fn Cursor* create_color_cursor(Surface* surface, int hot_x, int hot_y) @cname("SDL_CreateColorCursor");
@@ -2491,48 +2486,44 @@ fn int show_cursor() @cname("SDL_ShowCursor");
 fn int warp_mouse_global(float x, float y) @cname("SDL_WarpMouseGlobal");
 fn void warp_mouse_in_window(Window* window, float x, float y) @cname("SDL_WarpMouseInWindow");
 
-module sdl3::mouse_button_flags;
+bitstruct MouseButtonFlags : uint
+{
+  bool left   : 0;
+  bool middle : 1;
+  bool right  : 2;
+  bool x1     : 3;
+  bool x2     : 4;
+}
 
-macro @mouse_button_mask($x) @local => (MouseButtonFlags)(1u << ((uint)$x-1));
+enum MouseWheelDirection : uint
+{
+    NORMAL,
+    FLIPPED,
+}
 
-const MouseButtonFlags LEFT     =  (MouseButtonFlags)0x1;
-const MouseButtonFlags MIDDLE   =  (MouseButtonFlags)0x2;
-const MouseButtonFlags RIGHT    =  (MouseButtonFlags)0x3;
-const MouseButtonFlags X1       =  (MouseButtonFlags)0x4;
-const MouseButtonFlags X2       =  (MouseButtonFlags)0x5;
-const MouseButtonFlags LMASK    =  @mouse_button_mask(LEFT);
-const MouseButtonFlags MMASK    =  @mouse_button_mask(MIDDLE);
-const MouseButtonFlags RMASK    =  @mouse_button_mask(RIGHT);
-const MouseButtonFlags X1MASK   =  @mouse_button_mask(X1);
-const MouseButtonFlags X2MASK   =  @mouse_button_mask(X2);
-
-module sdl3::mouse_wheel_direction;
-
-const MouseWheelDirection NORMAL   =  (MouseWheelDirection)0x0;
-const MouseWheelDirection FLIPPED  =  (MouseWheelDirection)0x1;
-
-module sdl3::system_cursor;
-
-const SystemCursor DEFAULT      =  (SystemCursor) 0x0;
-const SystemCursor TEXT         =  (SystemCursor) 0x1;
-const SystemCursor WAIT         =  (SystemCursor) 0x2;
-const SystemCursor CROSSHAIR    =  (SystemCursor) 0x3;
-const SystemCursor PROGRESS     =  (SystemCursor) 0x4;
-const SystemCursor NWSE_RESIZE  =  (SystemCursor) 0x5;
-const SystemCursor NESW_RESIZE  =  (SystemCursor) 0x6;
-const SystemCursor EW_RESIZE    =  (SystemCursor) 0x7;
-const SystemCursor NS_RESIZE    =  (SystemCursor) 0x8;
-const SystemCursor MOVE         =  (SystemCursor) 0x9;
-const SystemCursor NOT_ALLOWED  =  (SystemCursor) 0xa;
-const SystemCursor POINTER      =  (SystemCursor) 0xb;
-const SystemCursor NW_RESIZE    =  (SystemCursor) 0xc;
-const SystemCursor N_RESIZE     =  (SystemCursor) 0xd;
-const SystemCursor NE_RESIZE    =  (SystemCursor) 0xe;
-const SystemCursor E_RESIZE     =  (SystemCursor) 0xf;
-const SystemCursor SE_RESIZE    =  (SystemCursor)0x10;
-const SystemCursor S_RESIZE     =  (SystemCursor)0x11;
-const SystemCursor SW_RESIZE    =  (SystemCursor)0x12;
-const SystemCursor W_RESIZE     =  (SystemCursor)0x13;
+enum SystemCursor : uint
+{
+    DEFAULT,
+    TEXT,
+    WAIT,
+    CROSSHAIR,
+    PROGRESS,
+    NWSE_RESIZE,
+    NESW_RESIZE,
+    EW_RESIZE,
+    NS_RESIZE,
+    MOVE,
+    NOT_ALLOWED,
+    POINTER,
+    NW_RESIZE,
+    N_RESIZE,
+    NE_RESIZE,
+    E_RESIZE,
+    SE_RESIZE,
+    S_RESIZE,
+    SW_RESIZE,
+    W_RESIZE,
+}
 
 module sdl3;
 
@@ -2571,41 +2562,32 @@ fn int wait_semaphore_timeout(Semaphore* sem, int timeoutMS) @cname("SDL_WaitSem
 
 module sdl3;
 
-typedef PenAxis = uint;
 typedef PenID = uint;
-typedef PenInputFlags = uint;
 
-module sdl3::pen_axis;
+enum PenAxis : uint
+{
+    PRESSURE,
+    XTILT,
+    YTILT,
+    DISTANCE,
+    ROTATION,
+    SLIDER,
+    TANGENTIAL_PRESSURE,
+    NUM_AXES,
+}
 
-const PenAxis PRESSURE             =  (PenAxis)0x0;
-const PenAxis XTILT                =  (PenAxis)0x1;
-const PenAxis YTILT                =  (PenAxis)0x2;
-const PenAxis DISTANCE             =  (PenAxis)0x3;
-const PenAxis ROTATION             =  (PenAxis)0x4;
-const PenAxis SLIDER               =  (PenAxis)0x5;
-const PenAxis TANGENTIAL_PRESSURE  =  (PenAxis)0x6;
-const PenAxis NUM_AXES             =  (PenAxis)0x7;
-
-module sdl3::pen_input_flags;
-
-const PenInputFlags DOWN       = (PenInputFlags)(1u << 0);
-const PenInputFlags BUTTON_1   = (PenInputFlags)(1u << 1);
-const PenInputFlags BUTTON_2   = (PenInputFlags)(1u << 2);
-const PenInputFlags BUTTON_3   = (PenInputFlags)(1u << 3);
-const PenInputFlags BUTTON_4   = (PenInputFlags)(1u << 4);
-const PenInputFlags BUTTON_5   = (PenInputFlags)(1u << 5);
-const PenInputFlags ERASER_TIP = (PenInputFlags)(1u << 30);
+bitstruct PenInputFlags : uint
+{
+    bool down       : 0;
+    bool button_1   : 1;
+    bool button_2   : 2;
+    bool button_3   : 3;
+    bool button_4   : 4;
+    bool button_5   : 5;
+    bool eraser_tip : 30;
+}
 
 module sdl3;
-
-typedef ChromaLocation = uint;
-typedef ColorPrimaries = uint;
-typedef ColorRange = uint;
-typedef Colorspace = uint;
-typedef ColorType = uint;
-typedef MatrixCoefficients = uint;
-typedef PixelFormat = uint;
-typedef TransferCharacteristics = uint;
 
 struct Color
 {
@@ -2657,160 +2639,168 @@ fn uint map_rgb(PixelFormatDetails* format, Palette* palette, char r, char g, ch
 fn uint map_rgba(PixelFormatDetails* format, Palette* palette, char r, char g, char b, char a) @cname("SDL_MapRGBA");
 fn int set_palette_colors(Palette* palette, Color* colors, int firstcolor, int ncolors) @cname("SDL_SetPaletteColors");
 
-module sdl3::chroma_location;
+enum ChromaLocation : uint
+{
+    SDL_CHROMA_LOCATION_NONE,
+    SDL_CHROMA_LOCATION_LEFT,
+    SDL_CHROMA_LOCATION_CENTER,
+    SDL_CHROMA_LOCATION_TOPLEFT,
+}
 
-const ChromaLocation SDL_CHROMA_LOCATION_NONE     =  (ChromaLocation)0;
-const ChromaLocation SDL_CHROMA_LOCATION_LEFT     =  (ChromaLocation)1;
-const ChromaLocation SDL_CHROMA_LOCATION_CENTER   =  (ChromaLocation)2;
-const ChromaLocation SDL_CHROMA_LOCATION_TOPLEFT  =  (ChromaLocation)3;
+constset ColorPrimaries : uint
+{
+    UNKNOWN       =  0,
+    BT709         =  1,
+    UNSPECIFIED   =  2,
+    BT470M        =  4,
+    BT470BG       =  5,
+    BT601         =  6,
+    SMPTE240      =  7,
+    GENERIC_FILM  =  8,
+    BT2020        =  9,
+    XYZ           =  10,
+    SMPTE431      =  11,
+    SMPTE432      =  12,
+    EBU3213       =  22,
+    CUSTOM        =  31,
+}
 
-module sdl3::color_primaries;
+enum ColorRange : uint
+{
+    UNKNOWN,
+    LIMITED,
+    FULL,
+}
 
-const ColorPrimaries UNKNOWN       =  (ColorPrimaries)0;
-const ColorPrimaries BT709         =  (ColorPrimaries)1;
-const ColorPrimaries UNSPECIFIED   =  (ColorPrimaries)2;
-const ColorPrimaries BT470M        =  (ColorPrimaries)4;
-const ColorPrimaries BT470BG       =  (ColorPrimaries)5;
-const ColorPrimaries BT601         =  (ColorPrimaries)6;
-const ColorPrimaries SMPTE240      =  (ColorPrimaries)7;
-const ColorPrimaries GENERIC_FILM  =  (ColorPrimaries)8;
-const ColorPrimaries BT2020        =  (ColorPrimaries)9;
-const ColorPrimaries XYZ           =  (ColorPrimaries)10;
-const ColorPrimaries SMPTE431      =  (ColorPrimaries)11;
-const ColorPrimaries SMPTE432      =  (ColorPrimaries)12;
-const ColorPrimaries EBU3213       =  (ColorPrimaries)22;
-const ColorPrimaries CUSTOM        =  (ColorPrimaries)31;
+constset Colorspace : uint
+{
+    UNKNOWN         =  0,
+    SRGB            =  0x120005a0u,
+    SRGB_LINEAR     =  0x12000500u,
+    JPEG            =  0x220004c6u,
+    BT601_LIMITED   =  0x211018c6u,
+    BT601_FULL      =  0x221018c6u,
+    BT709_LIMITED   =  0x21100421u,
+    BT709_FULL      =  0x22100421u,
+    BT2020_LIMITED  =  0x21102609u,
+    BT2020_FULL     =  0x22102609u,
+}
 
-module sdl3::color_range;
+enum ColorType : uint
+{
+    UNKNOWN,
+    RGB,
+    YCBCR,
+}
 
-const ColorRange UNKNOWN  =  (ColorRange)0;
-const ColorRange LIMITED  =  (ColorRange)1;
-const ColorRange FULL     =  (ColorRange)2;
+constset MatrixCoefficients : uint
+{
+    IDENTITY            =  0,
+    BT709               =  1,
+    UNSPECIFIED         =  2,
+    FCC                 =  4,
+    BT470BG             =  5,
+    BT601               =  6,
+    SMPTE240            =  7,
+    YCGCO               =  8,
+    BT2020_NCL          =  9,
+    BT2020_CL           =  10,
+    SMPTE2085           =  11,
+    CHROMA_DERIVED_NCL  =  12,
+    CHROMA_DERIVED_CL   =  13,
+    ICTCP               =  14,
+    CUSTOM              =  31,
+}
 
-module sdl3::color_space;
+constset PixelFormat : uint
+{
+    UNKNOWN        =  0,
+    INDEX1MSB      =  0x11200100u,
+    INDEX2LSB      =  0x1c100200u,
+    INDEX2MSB      =  0x1c200200u,
+    INDEX4LSB      =  0x12100400u,
+    INDEX4MSB      =  0x12200400u,
+    INDEX8         =  0x13000801u,
+    RGB332         =  0x14110801u,
+    XRGB4444       =  0x15120c02u,
+    XBGR4444       =  0x15520c02u,
+    XRGB1555       =  0x15130f02u,
+    XBGR1555       =  0x15530f02u,
+    ARGB4444       =  0x15321002u,
+    RGBA4444       =  0x15421002u,
+    ABGR4444       =  0x15721002u,
+    BGRA4444       =  0x15821002u,
+    ARGB1555       =  0x15331002u,
+    RGBA5551       =  0x15441002u,
+    ABGR1555       =  0x15731002u,
+    BGRA5551       =  0x15841002u,
+    RGB565         =  0x15151002u,
+    BGR565         =  0x15551002u,
+    RGB24          =  0x17101803u,
+    BGR24          =  0x17401803u,
+    XRGB8888       =  0x16161804u,
+    RGBX8888       =  0x16261804u,
+    XBGR8888       =  0x16561804u,
+    BGRX8888       =  0x16661804u,
+    ARGB8888       =  0x16362004u,
+    RGBA8888       =  0x16462004u,
+    ABGR8888       =  0x16762004u,
+    BGRA8888       =  0x16862004u,
+    XRGB2101010    =  0x16172004u,
+    XBGR2101010    =  0x16572004u,
+    ARGB2101010    =  0x16372004u,
+    ABGR2101010    =  0x16772004u,
+    RGB48          =  0x18103006u,
+    BGR48          =  0x18403006u,
+    RGBA64         =  0x18204008u,
+    ARGB64         =  0x18304008u,
+    BGRA64         =  0x18504008u,
+    ABGR64         =  0x18604008u,
+    RGB48_FLOAT    =  0x1a103006u,
+    BGR48_FLOAT    =  0x1a403006u,
+    RGBA64_FLOAT   =  0x1a204008u,
+    ARGB64_FLOAT   =  0x1a304008u,
+    BGRA64_FLOAT   =  0x1a504008u,
+    ABGR64_FLOAT   =  0x1a604008u,
+    RGB96_FLOAT    =  0x1b10600cu,
+    BGR96_FLOAT    =  0x1b40600cu,
+    RGBA128_FLOAT  =  0x1b208010u,
+    ARGB128_FLOAT  =  0x1b308010u,
+    BGRA128_FLOAT  =  0x1b508010u,
+    ABGR128_FLOAT  =  0x1b608010u,
+    YV12           =  0x32315659u,
+    IYUV           =  0x56555949u,
+    YUY2           =  0x32595559u,
+    UYVY           =  0x59565955u,
+    YVYU           =  0x55595659u,
+    NV12           =  0x3231564eu,
+    NV21           =  0x3132564eu,
+    P010           =  0x30313050u,
+    EXTERNAL_OES   =  0x2053454fu,
+}
 
-const Colorspace UNKNOWN         =  (Colorspace)0;
-const Colorspace SRGB            =  (Colorspace)0x120005a0u;
-const Colorspace SRGB_LINEAR     =  (Colorspace)0x12000500u;
-const Colorspace JPEG            =  (Colorspace)0x220004c6u;
-const Colorspace BT601_LIMITED   =  (Colorspace)0x211018c6u;
-const Colorspace BT601_FULL      =  (Colorspace)0x221018c6u;
-const Colorspace BT709_LIMITED   =  (Colorspace)0x21100421u;
-const Colorspace BT709_FULL      =  (Colorspace)0x22100421u;
-const Colorspace BT2020_LIMITED  =  (Colorspace)0x21102609u;
-const Colorspace BT2020_FULL     =  (Colorspace)0x22102609u;
-
-module sdl3::color_type;
-
-const ColorType UNKNOWN  =  (ColorType)0;
-const ColorType RGB      =  (ColorType)1;
-const ColorType YCBCR    =  (ColorType)2;
-
-module sdl3::matrix_coefficients;
-
-const MatrixCoefficients IDENTITY            =  (MatrixCoefficients)0;
-const MatrixCoefficients BT709               =  (MatrixCoefficients)1;
-const MatrixCoefficients UNSPECIFIED         =  (MatrixCoefficients)2;
-const MatrixCoefficients FCC                 =  (MatrixCoefficients)4;
-const MatrixCoefficients BT470BG             =  (MatrixCoefficients)5;
-const MatrixCoefficients BT601               =  (MatrixCoefficients)6;
-const MatrixCoefficients SMPTE240            =  (MatrixCoefficients)7;
-const MatrixCoefficients YCGCO               =  (MatrixCoefficients)8;
-const MatrixCoefficients BT2020_NCL          =  (MatrixCoefficients)9;
-const MatrixCoefficients BT2020_CL           =  (MatrixCoefficients)10;
-const MatrixCoefficients SMPTE2085           =  (MatrixCoefficients)11;
-const MatrixCoefficients CHROMA_DERIVED_NCL  =  (MatrixCoefficients)12;
-const MatrixCoefficients CHROMA_DERIVED_CL   =  (MatrixCoefficients)13;
-const MatrixCoefficients ICTCP               =  (MatrixCoefficients)14;
-const MatrixCoefficients CUSTOM              =  (MatrixCoefficients)31;
-
-module sdl3::pixel_format;
-
-const PixelFormat UNKNOWN        =  (PixelFormat)0;
-const PixelFormat INDEX1MSB      =  (PixelFormat)0x11200100u;
-const PixelFormat INDEX2LSB      =  (PixelFormat)0x1c100200u;
-const PixelFormat INDEX2MSB      =  (PixelFormat)0x1c200200u;
-const PixelFormat INDEX4LSB      =  (PixelFormat)0x12100400u;
-const PixelFormat INDEX4MSB      =  (PixelFormat)0x12200400u;
-const PixelFormat INDEX8         =  (PixelFormat)0x13000801u;
-const PixelFormat RGB332         =  (PixelFormat)0x14110801u;
-const PixelFormat XRGB4444       =  (PixelFormat)0x15120c02u;
-const PixelFormat XBGR4444       =  (PixelFormat)0x15520c02u;
-const PixelFormat XRGB1555       =  (PixelFormat)0x15130f02u;
-const PixelFormat XBGR1555       =  (PixelFormat)0x15530f02u;
-const PixelFormat ARGB4444       =  (PixelFormat)0x15321002u;
-const PixelFormat RGBA4444       =  (PixelFormat)0x15421002u;
-const PixelFormat ABGR4444       =  (PixelFormat)0x15721002u;
-const PixelFormat BGRA4444       =  (PixelFormat)0x15821002u;
-const PixelFormat ARGB1555       =  (PixelFormat)0x15331002u;
-const PixelFormat RGBA5551       =  (PixelFormat)0x15441002u;
-const PixelFormat ABGR1555       =  (PixelFormat)0x15731002u;
-const PixelFormat BGRA5551       =  (PixelFormat)0x15841002u;
-const PixelFormat RGB565         =  (PixelFormat)0x15151002u;
-const PixelFormat BGR565         =  (PixelFormat)0x15551002u;
-const PixelFormat RGB24          =  (PixelFormat)0x17101803u;
-const PixelFormat BGR24          =  (PixelFormat)0x17401803u;
-const PixelFormat XRGB8888       =  (PixelFormat)0x16161804u;
-const PixelFormat RGBX8888       =  (PixelFormat)0x16261804u;
-const PixelFormat XBGR8888       =  (PixelFormat)0x16561804u;
-const PixelFormat BGRX8888       =  (PixelFormat)0x16661804u;
-const PixelFormat ARGB8888       =  (PixelFormat)0x16362004u;
-const PixelFormat RGBA8888       =  (PixelFormat)0x16462004u;
-const PixelFormat ABGR8888       =  (PixelFormat)0x16762004u;
-const PixelFormat BGRA8888       =  (PixelFormat)0x16862004u;
-const PixelFormat XRGB2101010    =  (PixelFormat)0x16172004u;
-const PixelFormat XBGR2101010    =  (PixelFormat)0x16572004u;
-const PixelFormat ARGB2101010    =  (PixelFormat)0x16372004u;
-const PixelFormat ABGR2101010    =  (PixelFormat)0x16772004u;
-const PixelFormat RGB48          =  (PixelFormat)0x18103006u;
-const PixelFormat BGR48          =  (PixelFormat)0x18403006u;
-const PixelFormat RGBA64         =  (PixelFormat)0x18204008u;
-const PixelFormat ARGB64         =  (PixelFormat)0x18304008u;
-const PixelFormat BGRA64         =  (PixelFormat)0x18504008u;
-const PixelFormat ABGR64         =  (PixelFormat)0x18604008u;
-const PixelFormat RGB48_FLOAT    =  (PixelFormat)0x1a103006u;
-const PixelFormat BGR48_FLOAT    =  (PixelFormat)0x1a403006u;
-const PixelFormat RGBA64_FLOAT   =  (PixelFormat)0x1a204008u;
-const PixelFormat ARGB64_FLOAT   =  (PixelFormat)0x1a304008u;
-const PixelFormat BGRA64_FLOAT   =  (PixelFormat)0x1a504008u;
-const PixelFormat ABGR64_FLOAT   =  (PixelFormat)0x1a604008u;
-const PixelFormat RGB96_FLOAT    =  (PixelFormat)0x1b10600cu;
-const PixelFormat BGR96_FLOAT    =  (PixelFormat)0x1b40600cu;
-const PixelFormat RGBA128_FLOAT  =  (PixelFormat)0x1b208010u;
-const PixelFormat ARGB128_FLOAT  =  (PixelFormat)0x1b308010u;
-const PixelFormat BGRA128_FLOAT  =  (PixelFormat)0x1b508010u;
-const PixelFormat ABGR128_FLOAT  =  (PixelFormat)0x1b608010u;
-const PixelFormat YV12           =  (PixelFormat)0x32315659u;
-const PixelFormat IYUV           =  (PixelFormat)0x56555949u;
-const PixelFormat YUY2           =  (PixelFormat)0x32595559u;
-const PixelFormat UYVY           =  (PixelFormat)0x59565955u;
-const PixelFormat YVYU           =  (PixelFormat)0x55595659u;
-const PixelFormat NV12           =  (PixelFormat)0x3231564eu;
-const PixelFormat NV21           =  (PixelFormat)0x3132564eu;
-const PixelFormat P010           =  (PixelFormat)0x30313050u;
-const PixelFormat EXTERNAL_OES   =  (PixelFormat)0x2053454fu;
-
-module sdl3::transfer_characteristics;
-
-const TransferCharacteristics UNKNOWN        =  (TransferCharacteristics)0;
-const TransferCharacteristics BT709          =  (TransferCharacteristics)1;
-const TransferCharacteristics UNSPECIFIED    =  (TransferCharacteristics)2;
-const TransferCharacteristics GAMMA22        =  (TransferCharacteristics)4;
-const TransferCharacteristics GAMMA28        =  (TransferCharacteristics)5;
-const TransferCharacteristics BT601          =  (TransferCharacteristics)6;
-const TransferCharacteristics SMPTE240       =  (TransferCharacteristics)7;
-const TransferCharacteristics LINEAR         =  (TransferCharacteristics)8;
-const TransferCharacteristics LOG100         =  (TransferCharacteristics)9;
-const TransferCharacteristics LOG100_SQRT10  =  (TransferCharacteristics)10;
-const TransferCharacteristics IEC61966       =  (TransferCharacteristics)11;
-const TransferCharacteristics BT1361         =  (TransferCharacteristics)12;
-const TransferCharacteristics SRGB           =  (TransferCharacteristics)13;
-const TransferCharacteristics BT2020_10BIT   =  (TransferCharacteristics)14;
-const TransferCharacteristics BT2020_12BIT   =  (TransferCharacteristics)15;
-const TransferCharacteristics PQ             =  (TransferCharacteristics)16;
-const TransferCharacteristics SMPTE428       =  (TransferCharacteristics)17;
-const TransferCharacteristics HLG            =  (TransferCharacteristics)18;
-const TransferCharacteristics CUSTOM         =  (TransferCharacteristics)31;
+constset TransferCharacteristics : uint
+{
+    UNKNOWN        =  0,
+    BT709          =  1,
+    UNSPECIFIED    =  2,
+    GAMMA22        =  4,
+    GAMMA28        =  5,
+    BT601          =  6,
+    SMPTE240       =  7,
+    LINEAR         =  8,
+    LOG100         =  9,
+    LOG100_SQRT10  =  10,
+    IEC61966       =  11,
+    BT1361         =  12,
+    SRGB           =  13,
+    BT2020_10BIT   =  14,
+    BT2020_12BIT   =  15,
+    PQ             =  16,
+    SMPTE428       =  17,
+    HLG            =  18,
+    CUSTOM         =  31,
+}
 
 module sdl3;
 
@@ -2825,16 +2815,16 @@ fn PowerState get_power_info(int* seconds, int* percent) @cname("SDL_GetPowerInf
 module sdl3;
 
 typedef PropertiesID = uint;
-typedef PropertyType = uint;
 
-module sdl3::property_type;
-
-const PropertyType INVALID  =  (PropertyType)0;
-const PropertyType POINTER  =  (PropertyType)1;
-const PropertyType STRING   =  (PropertyType)2;
-const PropertyType NUMBER   =  (PropertyType)3;
-const PropertyType FLOAT    =  (PropertyType)4;
-const PropertyType BOOLEAN  =  (PropertyType)5;
+enum PropertyType : uint
+{
+    INVALID,
+    POINTER,
+    STRING,
+    NUMBER,
+    FLOAT,
+    BOOLEAN,
+}
 
 module sdl3;
 
@@ -2974,278 +2964,276 @@ fn void destroy_texture(Texture* texture) @cname("SDL_DestroyTexture");
 fn int add_vulkan_render_semaphores(Renderer* renderer, uint wait_stage_mask, long wait_semaphore, long signal_semaphore) @cname("SDL_AddVulkanRenderSemaphores");
 fn int convert_event_to_render_coordinates(Renderer* renderer, Event* event) @cname("SDL_ConvertEventToRenderCoordinates");
 
-typedef RendererLogicalPresentation = uint;
-typedef TextureAccess = uint;
+enum RendererLogicalPresentation : uint
+{
+    DISABLED,
+    STRETCH,
+    LETTERBOX,
+    OVERSCAN,
+    INTEGER_SCALE,
+}
 
-module sdl3::renderer_logical_presentation;
-
-const RendererLogicalPresentation DISABLED       =  (RendererLogicalPresentation)0;
-const RendererLogicalPresentation STRETCH        =  (RendererLogicalPresentation)1;
-const RendererLogicalPresentation LETTERBOX      =  (RendererLogicalPresentation)2;
-const RendererLogicalPresentation OVERSCAN       =  (RendererLogicalPresentation)3;
-const RendererLogicalPresentation INTEGER_SCALE  =  (RendererLogicalPresentation)4;
-
-module sdl3::texture_access;
-
-const TextureAccess STATIC     =  (TextureAccess)0;
-const TextureAccess STREAMING  =  (TextureAccess)1;
-const TextureAccess TARGET     =  (TextureAccess)2;
+enum TextureAccess : uint
+{
+    STATIC,
+    STREAMING,
+    TARGET,
+}
 
 module sdl3;
 
-typedef Scancode = uint;
-
-module sdl3::scancode;
-
-const Scancode SC_UNKNOWN               =    (Scancode)0;
-const Scancode SC_A                     =    (Scancode)4;
-const Scancode SC_B                     =    (Scancode)5;
-const Scancode SC_C                     =    (Scancode)6;
-const Scancode SC_D                     =    (Scancode)7;
-const Scancode SC_E                     =    (Scancode)8;
-const Scancode SC_F                     =    (Scancode)9;
-const Scancode SC_G                     =   (Scancode)10;
-const Scancode SC_H                     =   (Scancode)11;
-const Scancode SC_I                     =   (Scancode)12;
-const Scancode SC_J                     =   (Scancode)13;
-const Scancode SC_K                     =   (Scancode)14;
-const Scancode SC_L                     =   (Scancode)15;
-const Scancode SC_M                     =   (Scancode)16;
-const Scancode SC_N                     =   (Scancode)17;
-const Scancode SC_O                     =   (Scancode)18;
-const Scancode SC_P                     =   (Scancode)19;
-const Scancode SC_Q                     =   (Scancode)20;
-const Scancode SC_R                     =   (Scancode)21;
-const Scancode SC_S                     =   (Scancode)22;
-const Scancode SC_T                     =   (Scancode)23;
-const Scancode SC_U                     =   (Scancode)24;
-const Scancode SC_V                     =   (Scancode)25;
-const Scancode SC_W                     =   (Scancode)26;
-const Scancode SC_X                     =   (Scancode)27;
-const Scancode SC_Y                     =   (Scancode)28;
-const Scancode SC_Z                     =   (Scancode)29;
-const Scancode SC_1                     =   (Scancode)30;
-const Scancode SC_2                     =   (Scancode)31;
-const Scancode SC_3                     =   (Scancode)32;
-const Scancode SC_4                     =   (Scancode)33;
-const Scancode SC_5                     =   (Scancode)34;
-const Scancode SC_6                     =   (Scancode)35;
-const Scancode SC_7                     =   (Scancode)36;
-const Scancode SC_8                     =   (Scancode)37;
-const Scancode SC_9                     =   (Scancode)38;
-const Scancode SC_0                     =   (Scancode)39;
-const Scancode SC_RETURN                =   (Scancode)40;
-const Scancode SC_ESCAPE                =   (Scancode)41;
-const Scancode SC_BACKSPACE             =   (Scancode)42;
-const Scancode SC_TAB                   =   (Scancode)43;
-const Scancode SC_SPACE                 =   (Scancode)44;
-const Scancode SC_MINUS                 =   (Scancode)45;
-const Scancode SC_EQUALS                =   (Scancode)46;
-const Scancode SC_LEFTBRACKET           =   (Scancode)47;
-const Scancode SC_RIGHTBRACKET          =   (Scancode)48;
-const Scancode SC_BACKSLASH             =   (Scancode)49;
-const Scancode SC_NONUSHASH             =   (Scancode)50;
-const Scancode SC_SEMICOLON             =   (Scancode)51;
-const Scancode SC_APOSTROPHE            =   (Scancode)52;
-const Scancode SC_GRAVE                 =   (Scancode)53;
-const Scancode SC_COMMA                 =   (Scancode)54;
-const Scancode SC_PERIOD                =   (Scancode)55;
-const Scancode SC_SLASH                 =   (Scancode)56;
-const Scancode SC_CAPSLOCK              =   (Scancode)57;
-const Scancode SC_F1                    =   (Scancode)58;
-const Scancode SC_F2                    =   (Scancode)59;
-const Scancode SC_F3                    =   (Scancode)60;
-const Scancode SC_F4                    =   (Scancode)61;
-const Scancode SC_F5                    =   (Scancode)62;
-const Scancode SC_F6                    =   (Scancode)63;
-const Scancode SC_F7                    =   (Scancode)64;
-const Scancode SC_F8                    =   (Scancode)65;
-const Scancode SC_F9                    =   (Scancode)66;
-const Scancode SC_F10                   =   (Scancode)67;
-const Scancode SC_F11                   =   (Scancode)68;
-const Scancode SC_F12                   =   (Scancode)69;
-const Scancode SC_PRINTSCREEN           =   (Scancode)70;
-const Scancode SC_SCROLLLOCK            =   (Scancode)71;
-const Scancode SC_PAUSE                 =   (Scancode)72;
-const Scancode SC_INSERT                =   (Scancode)73;
-const Scancode SC_HOME                  =   (Scancode)74;
-const Scancode SC_PAGEUP                =   (Scancode)75;
-const Scancode SC_DELETE                =   (Scancode)76;
-const Scancode SC_END                   =   (Scancode)77;
-const Scancode SC_PAGEDOWN              =   (Scancode)78;
-const Scancode SC_RIGHT                 =   (Scancode)79;
-const Scancode SC_LEFT                  =   (Scancode)80;
-const Scancode SC_DOWN                  =   (Scancode)81;
-const Scancode SC_UP                    =   (Scancode)82;
-const Scancode SC_NUMLOCKCLEAR          =   (Scancode)83;
-const Scancode SC_KP_DIVIDE             =   (Scancode)84;
-const Scancode SC_KP_MULTIPLY           =   (Scancode)85;
-const Scancode SC_KP_MINUS              =   (Scancode)86;
-const Scancode SC_KP_PLUS               =   (Scancode)87;
-const Scancode SC_KP_ENTER              =   (Scancode)88;
-const Scancode SC_KP_1                  =   (Scancode)89;
-const Scancode SC_KP_2                  =   (Scancode)90;
-const Scancode SC_KP_3                  =   (Scancode)91;
-const Scancode SC_KP_4                  =   (Scancode)92;
-const Scancode SC_KP_5                  =   (Scancode)93;
-const Scancode SC_KP_6                  =   (Scancode)94;
-const Scancode SC_KP_7                  =   (Scancode)95;
-const Scancode SC_KP_8                  =   (Scancode)96;
-const Scancode SC_KP_9                  =   (Scancode)97;
-const Scancode SC_KP_0                  =   (Scancode)98;
-const Scancode SC_KP_PERIOD             =   (Scancode)99;
-const Scancode SC_NONUSBACKSLASH        =  (Scancode)100;
-const Scancode SC_APPLICATION           =  (Scancode)101;
-const Scancode SC_POWER                 =  (Scancode)102;
-const Scancode SC_KP_EQUALS             =  (Scancode)103;
-const Scancode SC_F13                   =  (Scancode)104;
-const Scancode SC_F14                   =  (Scancode)105;
-const Scancode SC_F15                   =  (Scancode)106;
-const Scancode SC_F16                   =  (Scancode)107;
-const Scancode SC_F17                   =  (Scancode)108;
-const Scancode SC_F18                   =  (Scancode)109;
-const Scancode SC_F19                   =  (Scancode)110;
-const Scancode SC_F20                   =  (Scancode)111;
-const Scancode SC_F21                   =  (Scancode)112;
-const Scancode SC_F22                   =  (Scancode)113;
-const Scancode SC_F23                   =  (Scancode)114;
-const Scancode SC_F24                   =  (Scancode)115;
-const Scancode SC_EXECUTE               =  (Scancode)116;
-const Scancode SC_HELP                  =  (Scancode)117;
-const Scancode SC_MENU                  =  (Scancode)118;
-const Scancode SC_SELECT                =  (Scancode)119;
-const Scancode SC_STOP                  =  (Scancode)120;
-const Scancode SC_AGAIN                 =  (Scancode)121;
-const Scancode SC_UNDO                  =  (Scancode)122;
-const Scancode SC_CUT                   =  (Scancode)123;
-const Scancode SC_COPY                  =  (Scancode)124;
-const Scancode SC_PASTE                 =  (Scancode)125;
-const Scancode SC_FIND                  =  (Scancode)126;
-const Scancode SC_MUTE                  =  (Scancode)127;
-const Scancode SC_VOLUMEUP              =  (Scancode)128;
-const Scancode SC_VOLUMEDOWN            =  (Scancode)129;
-const Scancode SC_KP_COMMA              =  (Scancode)133;
-const Scancode SC_KP_EQUALSAS400        =  (Scancode)134;
-const Scancode SC_INTERNATIONAL1        =  (Scancode)135;
-const Scancode SC_INTERNATIONAL2        =  (Scancode)136;
-const Scancode SC_INTERNATIONAL3        =  (Scancode)137;
-const Scancode SC_INTERNATIONAL4        =  (Scancode)138;
-const Scancode SC_INTERNATIONAL5        =  (Scancode)139;
-const Scancode SC_INTERNATIONAL6        =  (Scancode)140;
-const Scancode SC_INTERNATIONAL7        =  (Scancode)141;
-const Scancode SC_INTERNATIONAL8        =  (Scancode)142;
-const Scancode SC_INTERNATIONAL9        =  (Scancode)143;
-const Scancode SC_LANG1                 =  (Scancode)144;
-const Scancode SC_LANG2                 =  (Scancode)145;
-const Scancode SC_LANG3                 =  (Scancode)146;
-const Scancode SC_LANG4                 =  (Scancode)147;
-const Scancode SC_LANG5                 =  (Scancode)148;
-const Scancode SC_LANG6                 =  (Scancode)149;
-const Scancode SC_LANG7                 =  (Scancode)150;
-const Scancode SC_LANG8                 =  (Scancode)151;
-const Scancode SC_LANG9                 =  (Scancode)152;
-const Scancode SC_ALTERASE              =  (Scancode)153;
-const Scancode SC_SYSREQ                =  (Scancode)154;
-const Scancode SC_CANCEL                =  (Scancode)155;
-const Scancode SC_CLEAR                 =  (Scancode)156;
-const Scancode SC_PRIOR                 =  (Scancode)157;
-const Scancode SC_RETURN2               =  (Scancode)158;
-const Scancode SC_SEPARATOR             =  (Scancode)159;
-const Scancode SC_OUT                   =  (Scancode)160;
-const Scancode SC_OPER                  =  (Scancode)161;
-const Scancode SC_CLEARAGAIN            =  (Scancode)162;
-const Scancode SC_CRSEL                 =  (Scancode)163;
-const Scancode SC_EXSEL                 =  (Scancode)164;
-const Scancode SC_KP_00                 =  (Scancode)176;
-const Scancode SC_KP_000                =  (Scancode)177;
-const Scancode SC_THOUSANDSSEPARATOR    =  (Scancode)178;
-const Scancode SC_DECIMALSEPARATOR      =  (Scancode)179;
-const Scancode SC_CURRENCYUNIT          =  (Scancode)180;
-const Scancode SC_CURRENCYSUBUNIT       =  (Scancode)181;
-const Scancode SC_KP_LEFTPAREN          =  (Scancode)182;
-const Scancode SC_KP_RIGHTPAREN         =  (Scancode)183;
-const Scancode SC_KP_LEFTBRACE          =  (Scancode)184;
-const Scancode SC_KP_RIGHTBRACE         =  (Scancode)185;
-const Scancode SC_KP_TAB                =  (Scancode)186;
-const Scancode SC_KP_BACKSPACE          =  (Scancode)187;
-const Scancode SC_KP_A                  =  (Scancode)188;
-const Scancode SC_KP_B                  =  (Scancode)189;
-const Scancode SC_KP_C                  =  (Scancode)190;
-const Scancode SC_KP_D                  =  (Scancode)191;
-const Scancode SC_KP_E                  =  (Scancode)192;
-const Scancode SC_KP_F                  =  (Scancode)193;
-const Scancode SC_KP_XOR                =  (Scancode)194;
-const Scancode SC_KP_POWER              =  (Scancode)195;
-const Scancode SC_KP_PERCENT            =  (Scancode)196;
-const Scancode SC_KP_LESS               =  (Scancode)197;
-const Scancode SC_KP_GREATER            =  (Scancode)198;
-const Scancode SC_KP_AMPERSAND          =  (Scancode)199;
-const Scancode SC_KP_DBLAMPERSAND       =  (Scancode)200;
-const Scancode SC_KP_VERTICALBAR        =  (Scancode)201;
-const Scancode SC_KP_DBLVERTICALBAR     =  (Scancode)202;
-const Scancode SC_KP_COLON              =  (Scancode)203;
-const Scancode SC_KP_HASH               =  (Scancode)204;
-const Scancode SC_KP_SPACE              =  (Scancode)205;
-const Scancode SC_KP_AT                 =  (Scancode)206;
-const Scancode SC_KP_EXCLAM             =  (Scancode)207;
-const Scancode SC_KP_MEMSTORE           =  (Scancode)208;
-const Scancode SC_KP_MEMRECALL          =  (Scancode)209;
-const Scancode SC_KP_MEMCLEAR           =  (Scancode)210;
-const Scancode SC_KP_MEMADD             =  (Scancode)211;
-const Scancode SC_KP_MEMSUBTRACT        =  (Scancode)212;
-const Scancode SC_KP_MEMMULTIPLY        =  (Scancode)213;
-const Scancode SC_KP_MEMDIVIDE          =  (Scancode)214;
-const Scancode SC_KP_PLUSMINUS          =  (Scancode)215;
-const Scancode SC_KP_CLEAR              =  (Scancode)216;
-const Scancode SC_KP_CLEARENTRY         =  (Scancode)217;
-const Scancode SC_KP_BINARY             =  (Scancode)218;
-const Scancode SC_KP_OCTAL              =  (Scancode)219;
-const Scancode SC_KP_DECIMAL            =  (Scancode)220;
-const Scancode SC_KP_HEXADECIMAL        =  (Scancode)221;
-const Scancode SC_LCTRL                 =  (Scancode)224;
-const Scancode SC_LSHIFT                =  (Scancode)225;
-const Scancode SC_LALT                  =  (Scancode)226;
-const Scancode SC_LGUI                  =  (Scancode)227;
-const Scancode SC_RCTRL                 =  (Scancode)228;
-const Scancode SC_RSHIFT                =  (Scancode)229;
-const Scancode SC_RALT                  =  (Scancode)230;
-const Scancode SC_RGUI                  =  (Scancode)231;
-const Scancode SC_MODE                  =  (Scancode)257;
-const Scancode SC_SLEEP                 =  (Scancode)258;
-const Scancode SC_WAKE                  =  (Scancode)259;
-const Scancode SC_CHANNEL_INCREMENT     =  (Scancode)260;
-const Scancode SC_CHANNEL_DECREMENT     =  (Scancode)261;
-const Scancode SC_MEDIA_PLAY            =  (Scancode)262;
-const Scancode SC_MEDIA_PAUSE           =  (Scancode)263;
-const Scancode SC_MEDIA_RECORD          =  (Scancode)264;
-const Scancode SC_MEDIA_FAST_FORWARD    =  (Scancode)265;
-const Scancode SC_MEDIA_REWIND          =  (Scancode)266;
-const Scancode SC_MEDIA_NEXT_TRACK      =  (Scancode)267;
-const Scancode SC_MEDIA_PREVIOUS_TRACK  =  (Scancode)268;
-const Scancode SC_MEDIA_STOP            =  (Scancode)269;
-const Scancode SC_MEDIA_EJECT           =  (Scancode)270;
-const Scancode SC_MEDIA_PLAY_PAUSE      =  (Scancode)271;
-const Scancode SC_MEDIA_SELECT          =  (Scancode)272;
-const Scancode SC_AC_NEW                =  (Scancode)273;
-const Scancode SC_AC_OPEN               =  (Scancode)274;
-const Scancode SC_AC_CLOSE              =  (Scancode)275;
-const Scancode SC_AC_EXIT               =  (Scancode)276;
-const Scancode SC_AC_SAVE               =  (Scancode)277;
-const Scancode SC_AC_PRINT              =  (Scancode)278;
-const Scancode SC_AC_PROPERTIES         =  (Scancode)279;
-const Scancode SC_AC_SEARCH             =  (Scancode)280;
-const Scancode SC_AC_HOME               =  (Scancode)281;
-const Scancode SC_AC_BACK               =  (Scancode)282;
-const Scancode SC_AC_FORWARD            =  (Scancode)283;
-const Scancode SC_AC_STOP               =  (Scancode)284;
-const Scancode SC_AC_REFRESH            =  (Scancode)285;
-const Scancode SC_AC_BOOKMARKS          =  (Scancode)286;
-const Scancode SC_SOFTLEFT              =  (Scancode)287;
-const Scancode SC_SOFTRIGHT             =  (Scancode)288;
-const Scancode SC_CALL                  =  (Scancode)289;
-const Scancode SC_ENDCALL               =  (Scancode)290;
-const Scancode SC_RESERVED              =  (Scancode)400;
-const Scancode SCCODES                  =  (Scancode)512;
+constset Scancode : uint
+{
+    SC_UNKNOWN               =    0,
+    SC_A                     =    4,
+    SC_B                     =    5,
+    SC_C                     =    6,
+    SC_D                     =    7,
+    SC_E                     =    8,
+    SC_F                     =    9,
+    SC_G                     =   10,
+    SC_H                     =   11,
+    SC_I                     =   12,
+    SC_J                     =   13,
+    SC_K                     =   14,
+    SC_L                     =   15,
+    SC_M                     =   16,
+    SC_N                     =   17,
+    SC_O                     =   18,
+    SC_P                     =   19,
+    SC_Q                     =   20,
+    SC_R                     =   21,
+    SC_S                     =   22,
+    SC_T                     =   23,
+    SC_U                     =   24,
+    SC_V                     =   25,
+    SC_W                     =   26,
+    SC_X                     =   27,
+    SC_Y                     =   28,
+    SC_Z                     =   29,
+    SC_1                     =   30,
+    SC_2                     =   31,
+    SC_3                     =   32,
+    SC_4                     =   33,
+    SC_5                     =   34,
+    SC_6                     =   35,
+    SC_7                     =   36,
+    SC_8                     =   37,
+    SC_9                     =   38,
+    SC_0                     =   39,
+    SC_RETURN                =   40,
+    SC_ESCAPE                =   41,
+    SC_BACKSPACE             =   42,
+    SC_TAB                   =   43,
+    SC_SPACE                 =   44,
+    SC_MINUS                 =   45,
+    SC_EQUALS                =   46,
+    SC_LEFTBRACKET           =   47,
+    SC_RIGHTBRACKET          =   48,
+    SC_BACKSLASH             =   49,
+    SC_NONUSHASH             =   50,
+    SC_SEMICOLON             =   51,
+    SC_APOSTROPHE            =   52,
+    SC_GRAVE                 =   53,
+    SC_COMMA                 =   54,
+    SC_PERIOD                =   55,
+    SC_SLASH                 =   56,
+    SC_CAPSLOCK              =   57,
+    SC_F1                    =   58,
+    SC_F2                    =   59,
+    SC_F3                    =   60,
+    SC_F4                    =   61,
+    SC_F5                    =   62,
+    SC_F6                    =   63,
+    SC_F7                    =   64,
+    SC_F8                    =   65,
+    SC_F9                    =   66,
+    SC_F10                   =   67,
+    SC_F11                   =   68,
+    SC_F12                   =   69,
+    SC_PRINTSCREEN           =   70,
+    SC_SCROLLLOCK            =   71,
+    SC_PAUSE                 =   72,
+    SC_INSERT                =   73,
+    SC_HOME                  =   74,
+    SC_PAGEUP                =   75,
+    SC_DELETE                =   76,
+    SC_END                   =   77,
+    SC_PAGEDOWN              =   78,
+    SC_RIGHT                 =   79,
+    SC_LEFT                  =   80,
+    SC_DOWN                  =   81,
+    SC_UP                    =   82,
+    SC_NUMLOCKCLEAR          =   83,
+    SC_KP_DIVIDE             =   84,
+    SC_KP_MULTIPLY           =   85,
+    SC_KP_MINUS              =   86,
+    SC_KP_PLUS               =   87,
+    SC_KP_ENTER              =   88,
+    SC_KP_1                  =   89,
+    SC_KP_2                  =   90,
+    SC_KP_3                  =   91,
+    SC_KP_4                  =   92,
+    SC_KP_5                  =   93,
+    SC_KP_6                  =   94,
+    SC_KP_7                  =   95,
+    SC_KP_8                  =   96,
+    SC_KP_9                  =   97,
+    SC_KP_0                  =   98,
+    SC_KP_PERIOD             =   99,
+    SC_NONUSBACKSLASH        =  100,
+    SC_APPLICATION           =  101,
+    SC_POWER                 =  102,
+    SC_KP_EQUALS             =  103,
+    SC_F13                   =  104,
+    SC_F14                   =  105,
+    SC_F15                   =  106,
+    SC_F16                   =  107,
+    SC_F17                   =  108,
+    SC_F18                   =  109,
+    SC_F19                   =  110,
+    SC_F20                   =  111,
+    SC_F21                   =  112,
+    SC_F22                   =  113,
+    SC_F23                   =  114,
+    SC_F24                   =  115,
+    SC_EXECUTE               =  116,
+    SC_HELP                  =  117,
+    SC_MENU                  =  118,
+    SC_SELECT                =  119,
+    SC_STOP                  =  120,
+    SC_AGAIN                 =  121,
+    SC_UNDO                  =  122,
+    SC_CUT                   =  123,
+    SC_COPY                  =  124,
+    SC_PASTE                 =  125,
+    SC_FIND                  =  126,
+    SC_MUTE                  =  127,
+    SC_VOLUMEUP              =  128,
+    SC_VOLUMEDOWN            =  129,
+    SC_KP_COMMA              =  133,
+    SC_KP_EQUALSAS400        =  134,
+    SC_INTERNATIONAL1        =  135,
+    SC_INTERNATIONAL2        =  136,
+    SC_INTERNATIONAL3        =  137,
+    SC_INTERNATIONAL4        =  138,
+    SC_INTERNATIONAL5        =  139,
+    SC_INTERNATIONAL6        =  140,
+    SC_INTERNATIONAL7        =  141,
+    SC_INTERNATIONAL8        =  142,
+    SC_INTERNATIONAL9        =  143,
+    SC_LANG1                 =  144,
+    SC_LANG2                 =  145,
+    SC_LANG3                 =  146,
+    SC_LANG4                 =  147,
+    SC_LANG5                 =  148,
+    SC_LANG6                 =  149,
+    SC_LANG7                 =  150,
+    SC_LANG8                 =  151,
+    SC_LANG9                 =  152,
+    SC_ALTERASE              =  153,
+    SC_SYSREQ                =  154,
+    SC_CANCEL                =  155,
+    SC_CLEAR                 =  156,
+    SC_PRIOR                 =  157,
+    SC_RETURN2               =  158,
+    SC_SEPARATOR             =  159,
+    SC_OUT                   =  160,
+    SC_OPER                  =  161,
+    SC_CLEARAGAIN            =  162,
+    SC_CRSEL                 =  163,
+    SC_EXSEL                 =  164,
+    SC_KP_00                 =  176,
+    SC_KP_000                =  177,
+    SC_THOUSANDSSEPARATOR    =  178,
+    SC_DECIMALSEPARATOR      =  179,
+    SC_CURRENCYUNIT          =  180,
+    SC_CURRENCYSUBUNIT       =  181,
+    SC_KP_LEFTPAREN          =  182,
+    SC_KP_RIGHTPAREN         =  183,
+    SC_KP_LEFTBRACE          =  184,
+    SC_KP_RIGHTBRACE         =  185,
+    SC_KP_TAB                =  186,
+    SC_KP_BACKSPACE          =  187,
+    SC_KP_A                  =  188,
+    SC_KP_B                  =  189,
+    SC_KP_C                  =  190,
+    SC_KP_D                  =  191,
+    SC_KP_E                  =  192,
+    SC_KP_F                  =  193,
+    SC_KP_XOR                =  194,
+    SC_KP_POWER              =  195,
+    SC_KP_PERCENT            =  196,
+    SC_KP_LESS               =  197,
+    SC_KP_GREATER            =  198,
+    SC_KP_AMPERSAND          =  199,
+    SC_KP_DBLAMPERSAND       =  200,
+    SC_KP_VERTICALBAR        =  201,
+    SC_KP_DBLVERTICALBAR     =  202,
+    SC_KP_COLON              =  203,
+    SC_KP_HASH               =  204,
+    SC_KP_SPACE              =  205,
+    SC_KP_AT                 =  206,
+    SC_KP_EXCLAM             =  207,
+    SC_KP_MEMSTORE           =  208,
+    SC_KP_MEMRECALL          =  209,
+    SC_KP_MEMCLEAR           =  210,
+    SC_KP_MEMADD             =  211,
+    SC_KP_MEMSUBTRACT        =  212,
+    SC_KP_MEMMULTIPLY        =  213,
+    SC_KP_MEMDIVIDE          =  214,
+    SC_KP_PLUSMINUS          =  215,
+    SC_KP_CLEAR              =  216,
+    SC_KP_CLEARENTRY         =  217,
+    SC_KP_BINARY             =  218,
+    SC_KP_OCTAL              =  219,
+    SC_KP_DECIMAL            =  220,
+    SC_KP_HEXADECIMAL        =  221,
+    SC_LCTRL                 =  224,
+    SC_LSHIFT                =  225,
+    SC_LALT                  =  226,
+    SC_LGUI                  =  227,
+    SC_RCTRL                 =  228,
+    SC_RSHIFT                =  229,
+    SC_RALT                  =  230,
+    SC_RGUI                  =  231,
+    SC_MODE                  =  257,
+    SC_SLEEP                 =  258,
+    SC_WAKE                  =  259,
+    SC_CHANNEL_INCREMENT     =  260,
+    SC_CHANNEL_DECREMENT     =  261,
+    SC_MEDIA_PLAY            =  262,
+    SC_MEDIA_PAUSE           =  263,
+    SC_MEDIA_RECORD          =  264,
+    SC_MEDIA_FAST_FORWARD    =  265,
+    SC_MEDIA_REWIND          =  266,
+    SC_MEDIA_NEXT_TRACK      =  267,
+    SC_MEDIA_PREVIOUS_TRACK  =  268,
+    SC_MEDIA_STOP            =  269,
+    SC_MEDIA_EJECT           =  270,
+    SC_MEDIA_PLAY_PAUSE      =  271,
+    SC_MEDIA_SELECT          =  272,
+    SC_AC_NEW                =  273,
+    SC_AC_OPEN               =  274,
+    SC_AC_CLOSE              =  275,
+    SC_AC_EXIT               =  276,
+    SC_AC_SAVE               =  277,
+    SC_AC_PRINT              =  278,
+    SC_AC_PROPERTIES         =  279,
+    SC_AC_SEARCH             =  280,
+    SC_AC_HOME               =  281,
+    SC_AC_BACK               =  282,
+    SC_AC_FORWARD            =  283,
+    SC_AC_STOP               =  284,
+    SC_AC_REFRESH            =  285,
+    SC_AC_BOOKMARKS          =  286,
+    SC_SOFTLEFT              =  287,
+    SC_SOFTRIGHT             =  288,
+    SC_CALL                  =  289,
+    SC_ENDCALL               =  290,
+    SC_RESERVED              =  400,
+    SCCODES                  =  512,
+}
 
 module sdl3;
 
@@ -3253,7 +3241,6 @@ const float STANDARD_GRAVITY = 9.80665f;
 
 typedef Sensor = void*;
 typedef SensorID = uint;
-typedef SensorType = int;
 
 fn void close_sensor(Sensor* sensor) @cname("SDL_CloseSensor");
 fn int get_sensor_data(Sensor* sensor, float* data, int num_values) @cname("SDL_GetSensorData");
@@ -3270,16 +3257,17 @@ fn SensorType get_sensor_type_for_id(SensorID instance_id) @cname("SDL_GetSensor
 fn Sensor* open_sensor(SensorID instance_id) @cname("SDL_OpenSensor");
 fn void update_sensors() @cname("SDL_UpdateSensors");
 
-module sdl3::sensor_type;
-
-const SensorType SDL_SENSOR_INVALID  =  (SensorType)-1;
-const SensorType SDL_SENSOR_UNKNOWN  =  (SensorType) 0;
-const SensorType SDL_SENSOR_ACCEL    =  (SensorType) 1;
-const SensorType SDL_SENSOR_GYRO     =  (SensorType) 2;
-const SensorType SDL_SENSOR_ACCEL_L  =  (SensorType) 3;
-const SensorType SDL_SENSOR_GYRO_L   =  (SensorType) 4;
-const SensorType SDL_SENSOR_ACCEL_R  =  (SensorType) 5;
-const SensorType SDL_SENSOR_GYRO_R   =  (SensorType) 6;
+constset SensorType : int
+{
+    SDL_SENSOR_INVALID  =  -1,
+    SDL_SENSOR_UNKNOWN  =   0,
+    SDL_SENSOR_ACCEL    =   1,
+    SDL_SENSOR_GYRO     =   2,
+    SDL_SENSOR_ACCEL_L  =   3,
+    SDL_SENSOR_GYRO_L   =   4,
+    SDL_SENSOR_ACCEL_R  =   5,
+    SDL_SENSOR_GYRO_R   =   6,
+}
 
 module sdl3;
 
@@ -3456,10 +3444,7 @@ fn int write_storage_file(Storage* storage, ZString path, void* source, ulong le
 
 module sdl3;
 
-typedef SurfaceFlags = uint;
 typedef SurfaceData = void*;
-typedef ScaleMode = uint;
-typedef FlipMode = uint;
 
 struct Surface
 {
@@ -3543,30 +3528,31 @@ fn void unlock_surface(Surface* surface) @cname("SDL_UnlockSurface");
 fn int write_surface_pixel(Surface* surface, int x, int y, char r, char g, char b, char a) @cname("SDL_WriteSurfacePixel");
 fn int write_surface_pixel_float(Surface* surface, int x, int y, float r, float g, float b, float a) @cname("SDL_WriteSurfacePixelFloat");
 
-module sdl3::surface_flags;
+bitstruct SurfaceFlags : uint
+{
+    bool preallocated : 0;
+    bool lock_needed  : 1;
+    bool locked       : 2;
+    bool simd_aligned : 3;
+}
 
-const SurfaceFlags PREALLOCATED  =  (SurfaceFlags)0x00000001u;
-const SurfaceFlags LOCK_NEEDED   =  (SurfaceFlags)0x00000002u;
-const SurfaceFlags LOCKED        =  (SurfaceFlags)0x00000004u;
-const SurfaceFlags SIMD_ALIGNED  =  (SurfaceFlags)0x00000008u;
+enum ScaleMode : uint
+{
+    NEAREST,
+    LINEAR,
+    BEST,
+}
 
-module sdl3::scale_mode;
-
-const ScaleMode NEAREST  =  (ScaleMode)0;
-const ScaleMode LINEAR   =  (ScaleMode)1;
-const ScaleMode BEST     =  (ScaleMode)2;
-
-module sdl3::flip_mode;
-
-const FlipMode NONE        =  (FlipMode)0;
-const FlipMode HORIZONTAL  =  (FlipMode)1;
-const FlipMode VERTICAL    =  (FlipMode)2;
+enum FlipMode : uint
+{
+    NONE,
+    HORIZONTAL,
+    VERTICAL,
+}
 
 module sdl3;
 
 typedef Win32Msg = void*;
-typedef WinRT_DeviceFamily = uint;
-typedef WinRT_Path = uint;
 
 typedef XTaskQueueHandle = void*;
 typedef XUserHandle = void*;
@@ -3575,7 +3561,7 @@ typedef XEvent = void*;
 alias IOSAnimationCallback @feat(DARWIN) = fn void(void* userdata);
 alias WindowsMessageHook @feat(WIN32) = fn bool(void* userdata, Win32Msg* msg);
 alias RequestAndroidPermissionCallback = fn void(void* userdata, ZString permission, bool granted);
-alias X11EventHook= fn bool(void* userdata, XEvent* xevent);
+alias X11EventHook = fn bool(void* userdata, XEvent* xevent);
 
 const uint ANDROID_EXTERNAL_STORAGE_READ = 0x01;
 
@@ -3614,25 +3600,26 @@ fn void set_windows_message_hook(WindowsMessageHook callback, void* userdata) @c
 fn void set_x11_event_hook(X11EventHook callback, void* userdata) @cname("SDL_SetX11EventHook");
 fn int show_android_toast(ZString message, int duration, int gravity, int xoffset, int yoffset) @cname("SDL_ShowAndroidToast");
 
-module sdl3::win_rt_device_family;
+enum WinRT_DeviceFamily : uint
+{
+    UNKNOWN,
+    DESKTOP,
+    MOBILE,
+    XBOX,
+}
 
-const WinRT_DeviceFamily UNKNOWN  =  (WinRT_DeviceFamily)0;
-const WinRT_DeviceFamily DESKTOP  =  (WinRT_DeviceFamily)1;
-const WinRT_DeviceFamily MOBILE   =  (WinRT_DeviceFamily)2;
-const WinRT_DeviceFamily XBOX     =  (WinRT_DeviceFamily)3;
-
-module sdl3::win_rt_path;
-
-const WinRT_Path INSTALLED_LOCATION  =  (WinRT_Path)0;
-const WinRT_Path LOCAL_FOLDER        =  (WinRT_Path)1;
-const WinRT_Path ROAMING_FOLDER      =  (WinRT_Path)2;
-const WinRT_Path TEMP_FOLDER         =  (WinRT_Path)3;
+enum WinRT_Path : uint
+{
+    INSTALLED_LOCATION,
+    LOCAL_FOLDER,
+    ROAMING_FOLDER,
+    TEMP_FOLDER,
+}
 
 module sdl3;
 
 typedef Thread = void*;
 typedef ThreadID = ulong;
-typedef ThreadPriority = uint;
 typedef ThreadLocalStorageID = AtomicInt;
 
 alias ThreadFunction = fn int(void* data);
@@ -3650,19 +3637,17 @@ fn int set_thread_priority(ThreadPriority priority) @cname("SDL_SetThreadPriorit
 fn int set_tls(ThreadLocalStorageID* id, void* value, TLSDestructorCallback destructor) @cname("SDL_SetTLS");
 fn void wait_thread(Thread* thread, int* status) @cname("SDL_WaitThread");
 
-module sdl3::thread_priority;
-
-const ThreadPriority LOW            =  (ThreadPriority)0;
-const ThreadPriority NORMAL         =  (ThreadPriority)1;
-const ThreadPriority HIGH           =  (ThreadPriority)2;
-const ThreadPriority TIME_CRITICAL  =  (ThreadPriority)3;
+enum ThreadPriority : uint
+{
+    LOW,
+    NORMAL,
+    HIGH,
+    TIME_CRITICAL,
+}
 
 module sdl3;
 
 typedef Time = long;
-
-typedef DateFormat = int;
-typedef TimeFormat = int;
 
 struct DateTime
 {
@@ -3687,16 +3672,18 @@ fn Time time_from_windows(uint dwLowDateTime, uint dwHighDateTime) @cname("SDL_T
 fn int time_to_date_time(Time ticks, DateTime* dt, bool localTime) @cname("SDL_TimeToDateTime");
 fn void time_to_windows(Time ticks, uint* dwLowDateTime, uint* dwHighDateTime) @cname("SDL_TimeToWindows");
 
-module sdl3::date_format;
+enum DateFormat : int
+{
+    YYYYMMDD,
+    DDMMYYYY,
+    MMDDYYYY,
+}
 
-const DateFormat YYYYMMDD = (DateFormat)0;
-const DateFormat DDMMYYYY = (DateFormat)1;
-const DateFormat MMDDYYYY = (DateFormat)2;
-
-module sdl3::time_format;
-
-const TimeFormat HR_24 = (TimeFormat)0;
-const TimeFormat HR_12 = (TimeFormat)1;
+enum TimeFormat : int
+{
+    HR_24,
+    HR_12,
+}
 
 module sdl3;
 
@@ -3719,7 +3706,6 @@ module sdl3;
 
 typedef FingerID = ulong;
 typedef TouchID = ulong;
-typedef TouchDeviceType = int;
 
 struct Finger
 {
@@ -3745,12 +3731,13 @@ macro Finger[] get_touch_fingers(TouchID touchID)
     return fingers;
 }
 
-module sdl3::touch_device_type;
-
-const TouchDeviceType SDL_TOUCH_DEVICE_INVALID            =  (TouchDeviceType)-1;
-const TouchDeviceType SDL_TOUCH_DEVICE_DIRECT             =   (TouchDeviceType)0;
-const TouchDeviceType SDL_TOUCH_DEVICE_INDIRECT_ABSOLUTE  =   (TouchDeviceType)1;
-const TouchDeviceType SDL_TOUCH_DEVICE_INDIRECT_RELATIVE  =   (TouchDeviceType)2;
+constset TouchDeviceType : int
+{
+    SDL_TOUCH_DEVICE_INVALID            =  -1,
+    SDL_TOUCH_DEVICE_DIRECT             =   0,
+    SDL_TOUCH_DEVICE_INDIRECT_ABSOLUTE  =   1,
+    SDL_TOUCH_DEVICE_INDIRECT_RELATIVE  =   2,
+}
 
 module sdl3;
 
@@ -3764,16 +3751,10 @@ macro int versionnum_micro(int version) => ((version) % 1000);
 module sdl3;
 
 typedef Window = void*;
-typedef WindowFlags = ulong;
-typedef WindowProperty = inline char*;
 typedef WindowID = uint;
 
 typedef DisplayID = uint;
 typedef DisplayModeData = void*;
-typedef DisplayOrientation = int;
-
-typedef SystemTheme = int;
-typedef FlashOperation = int;
 
 typedef EGLDisplay = void*;
 typedef EGLConfig  = void*;
@@ -3785,9 +3766,7 @@ alias EGLAttribArrayCallback = fn EGLAttrib*();
 alias EGLIntArrayCallback = fn EGLint*();
 
 typedef GLContext = void*;
-typedef GLattr = uint;
 
-typedef HitTestResult = uint;
 alias HitTest = fn HitTestResult(Window* win, Point* area, void* data);
 
 struct DisplayMode
@@ -3924,168 +3903,174 @@ fn FunctionPointer egl_get_proc_address(ZString proc) @cname("SDL_EGL_GetProcAdd
 fn EGLSurface egl_get_window_surface(Window* window) @cname("SDL_EGL_GetWindowSurface");
 fn void egl_set_attribute_callbacks(EGLAttribArrayCallback platformAttribCallback, EGLIntArrayCallback surfaceAttribCallback, EGLIntArrayCallback contextAttribCallback) @cname("SDL_EGL_SetAttributeCallbacks");
 
+bitstruct WindowFlags : ulong
+{
+    bool fullscreen           :   0;
+    bool opengl               :   1;
+    bool occluded             :   2;
+    bool hidden               :   3;
+    bool borderless           :   4;
+    bool resizable            :   5;
+    bool minimized            :   6;
+    bool maximized            :   7;
+    bool mouse_grabbed        :   8;
+    bool input_focus          :   9;
+    bool mouse_focus          :  10;
+    bool external             :  11;
+    bool modal                :  12;
+    bool high_pixel_density   :  13;
+    bool mouse_capture        :  14;
+    bool mouse_relative_mode  :  15;
+    bool always_on_top        :  16;
+    bool utility              :  17;
+    bool tooltip              :  18;
+    bool popup_menu           :  19;
+    bool keyboard_grabbed     :  20;
+    bool vulkan               :  24;
+    bool metal                :  25;
+    bool transparent          :  26;
+    bool not_focusable        :  27;
+}
 
-module sdl3::window_flags;
+constset WindowProperty : char*
+{
+    CREATE_ALWAYS_ON_TOP_BOOLEAN                =  "always_on_top",
+    CREATE_BORDERLESS_BOOLEAN                   =  "borderless",
+    CREATE_FOCUSABLE_BOOLEAN                    =  "focusable",
+    CREATE_EXTERNAL_GRAPHICS_CONTEXT_BOOLEAN    =  "external_graphics_context",
+    CREATE_FULLSCREEN_BOOLEAN                   =  "fullscreen",
+    CREATE_HEIGHT_NUMBER                        =  "height",
+    CREATE_HIDDEN_BOOLEAN                       =  "hidden",
+    CREATE_HIGH_PIXEL_DENSITY_BOOLEAN           =  "high_pixel_density",
+    CREATE_MAXIMIZED_BOOLEAN                    =  "maximized",
+    CREATE_MENU_BOOLEAN                         =  "menu",
+    CREATE_METAL_BOOLEAN                        =  "metal",
+    CREATE_MINIMIZED_BOOLEAN                    =  "minimized",
+    CREATE_MODAL_BOOLEAN                        =  "modal",
+    CREATE_MOUSE_GRABBED_BOOLEAN                =  "mouse_grabbed",
+    CREATE_OPENGL_BOOLEAN                       =  "opengl",
+    CREATE_PARENT_POINTER                       =  "parent",
+    CREATE_RESIZABLE_BOOLEAN                    =  "resizable",
+    CREATE_TITLE_STRING                         =  "title",
+    CREATE_TRANSPARENT_BOOLEAN                  =  "transparent",
+    CREATE_TOOLTIP_BOOLEAN                      =  "tooltip",
+    CREATE_UTILITY_BOOLEAN                      =  "utility",
+    CREATE_VULKAN_BOOLEAN                       =  "vulkan",
+    CREATE_WIDTH_NUMBER                         =  "width",
+    CREATE_X_NUMBER                             =  "x",
+    CREATE_Y_NUMBER                             =  "y",
+    CREATE_COCOA_WINDOW_POINTER                 =  "cocoa.window",
+    CREATE_COCOA_VIEW_POINTER                   =  "cocoa.view",
+    CREATE_WAYLAND_SURFACE_ROLE_CUSTOM_BOOLEAN  =  "wayland.surface_role_custom",
+    CREATE_WAYLAND_CREATE_EGL_WINDOW_BOOLEAN    =  "wayland.create_egl_window",
+    CREATE_WAYLAND_WL_SURFACE_POINTER           =  "wayland.wl_surface",
+    CREATE_WIN32_HWND_POINTER                   =  "win32.hwnd",
+    CREATE_WIN32_PIXEL_FORMAT_HWND_POINTER      =  "win32.pixel_format_hwnd",
+    CREATE_X11_WINDOW_NUMBER                    =  "x11.window",
+    SHAPE_POINTER                               =  "SDL.window.shape",
+    HDR_ENABLED_BOOLEAN                         =  "SDL.window.HDR_enabled",
+    SDR_WHITE_LEVEL_FLOAT                       =  "SDL.window.SDR_white_level",
+    HDR_HEADROOM_FLOAT                          =  "SDL.window.HDR_headroom",
+    ANDROID_WINDOW_POINTER                      =  "SDL.window.android.window",
+    ANDROID_SURFACE_POINTER                     =  "SDL.window.android.surface",
+    UIKIT_WINDOW_POINTER                        =  "SDL.window.uikit.window",
+    UIKIT_METAL_VIEW_TAG_NUMBER                 =  "SDL.window.uikit.metal_view_tag",
+    UIKIT_OPENGL_FRAMEBUFFER_NUMBER             =  "SDL.window.uikit.opengl.framebuffer",
+    UIKIT_OPENGL_RENDERBUFFER_NUMBER            =  "SDL.window.uikit.opengl.renderbuffer",
+    UIKIT_OPENGL_RESOLVE_FRAMEBUFFER_NUMBER     =  "SDL.window.uikit.opengl.resolve_framebuffer",
+    KMSDRM_DEVICE_INDEX_NUMBER                  =  "SDL.window.kmsdrm.dev_index",
+    KMSDRM_DRM_FD_NUMBER                        =  "SDL.window.kmsdrm.drm_fd",
+    KMSDRM_GBM_DEVICE_POINTER                   =  "SDL.window.kmsdrm.gbm_dev",
+    COCOA_WINDOW_POINTER                        =  "SDL.window.cocoa.window",
+    COCOA_METAL_VIEW_TAG_NUMBER                 =  "SDL.window.cocoa.metal_view_tag",
+    VIVANTE_DISPLAY_POINTER                     =  "SDL.window.vivante.display",
+    VIVANTE_WINDOW_POINTER                      =  "SDL.window.vivante.window",
+    VIVANTE_SURFACE_POINTER                     =  "SDL.window.vivante.surface",
+    WINRT_WINDOW_POINTER                        =  "SDL.window.winrt.window",
+    WIN32_HWND_POINTER                          =  "SDL.window.win32.hwnd",
+    WIN32_HDC_POINTER                           =  "SDL.window.win32.hdc",
+    WIN32_INSTANCE_POINTER                      =  "SDL.window.win32.instance",
+    WAYLAND_DISPLAY_POINTER                     =  "SDL.window.wayland.display",
+    WAYLAND_SURFACE_POINTER                     =  "SDL.window.wayland.surface",
+    WAYLAND_EGL_WINDOW_POINTER                  =  "SDL.window.wayland.egl_window",
+    WAYLAND_XDG_SURFACE_POINTER                 =  "SDL.window.wayland.xdg_surface",
+    WAYLAND_XDG_TOPLEVEL_POINTER                =  "SDL.window.wayland.xdg_toplevel",
+    WAYLAND_XDG_TOPLEVEL_EXPORT_HANDLE_STRING   =  "SDL.window.wayland.xdg_toplevel_export_handle",
+    WAYLAND_XDG_POPUP_POINTER                   =  "SDL.window.wayland.xdg_popup",
+    WAYLAND_XDG_POSITIONER_POINTER              =  "SDL.window.wayland.xdg_positioner",
+    X11_DISPLAY_POINTER                         =  "SDL.window.x11.display",
+    X11_SCREEN_NUMBER                           =  "SDL.window.x11.screen",
+    X11_WINDOW_NUMBER                           =  "SDL.window.x11.window",
+}
 
-const WindowFlags FULLSCREEN           =  (WindowFlags)0x0000000000000001;
-const WindowFlags OPENGL               =  (WindowFlags)0x0000000000000002;
-const WindowFlags OCCLUDED             =  (WindowFlags)0x0000000000000004;
-const WindowFlags HIDDEN               =  (WindowFlags)0x0000000000000008;
-const WindowFlags BORDERLESS           =  (WindowFlags)0x0000000000000010;
-const WindowFlags RESIZABLE            =  (WindowFlags)0x0000000000000020;
-const WindowFlags MINIMIZED            =  (WindowFlags)0x0000000000000040;
-const WindowFlags MAXIMIZED            =  (WindowFlags)0x0000000000000080;
-const WindowFlags MOUSE_GRABBED        =  (WindowFlags)0x0000000000000100;
-const WindowFlags INPUT_FOCUS          =  (WindowFlags)0x0000000000000200;
-const WindowFlags MOUSE_FOCUS          =  (WindowFlags)0x0000000000000400;
-const WindowFlags EXTERNAL             =  (WindowFlags)0x0000000000000800;
-const WindowFlags MODAL                =  (WindowFlags)0x0000000000001000;
-const WindowFlags HIGH_PIXEL_DENSITY   =  (WindowFlags)0x0000000000002000;
-const WindowFlags MOUSE_CAPTURE        =  (WindowFlags)0x0000000000004000;
-const WindowFlags MOUSE_RELATIVE_MODE  =  (WindowFlags)0x0000000000008000;
-const WindowFlags ALWAYS_ON_TOP        =  (WindowFlags)0x0000000000010000;
-const WindowFlags UTILITY              =  (WindowFlags)0x0000000000020000;
-const WindowFlags TOOLTIP              =  (WindowFlags)0x0000000000040000;
-const WindowFlags POPUP_MENU           =  (WindowFlags)0x0000000000080000;
-const WindowFlags KEYBOARD_GRABBED     =  (WindowFlags)0x0000000000100000;
-const WindowFlags VULKAN               =  (WindowFlags)0x0000000010000000;
-const WindowFlags METAL                =  (WindowFlags)0x0000000020000000;
-const WindowFlags TRANSPARENT          =  (WindowFlags)0x0000000040000000;
-const WindowFlags NOT_FOCUSABLE        =  (WindowFlags)0x0000000080000000;
+enum FlashOperation : int
+{
+    CANCEL,
+    BRIEFLY,
+    UNTIL_FOCUSED,
+}
 
-module sdl3::window_property;
+enum DisplayOrientation : int
+{
+    UNKNOWN,
+    LANDSCAPE,
+    LANDSCAPE_FLIPPED,
+    PORTRAIT,
+    PORTRAIT_FLIPPED,
+}
 
-const WindowProperty CREATE_ALWAYS_ON_TOP_BOOLEAN                =  (WindowProperty)"always_on_top";
-const WindowProperty CREATE_BORDERLESS_BOOLEAN                   =  (WindowProperty)"borderless";
-const WindowProperty CREATE_FOCUSABLE_BOOLEAN                    =  (WindowProperty)"focusable";
-const WindowProperty CREATE_EXTERNAL_GRAPHICS_CONTEXT_BOOLEAN    =  (WindowProperty)"external_graphics_context";
-const WindowProperty CREATE_FULLSCREEN_BOOLEAN                   =  (WindowProperty)"fullscreen";
-const WindowProperty CREATE_HEIGHT_NUMBER                        =  (WindowProperty)"height";
-const WindowProperty CREATE_HIDDEN_BOOLEAN                       =  (WindowProperty)"hidden";
-const WindowProperty CREATE_HIGH_PIXEL_DENSITY_BOOLEAN           =  (WindowProperty)"high_pixel_density";
-const WindowProperty CREATE_MAXIMIZED_BOOLEAN                    =  (WindowProperty)"maximized";
-const WindowProperty CREATE_MENU_BOOLEAN                         =  (WindowProperty)"menu";
-const WindowProperty CREATE_METAL_BOOLEAN                        =  (WindowProperty)"metal";
-const WindowProperty CREATE_MINIMIZED_BOOLEAN                    =  (WindowProperty)"minimized";
-const WindowProperty CREATE_MODAL_BOOLEAN                        =  (WindowProperty)"modal";
-const WindowProperty CREATE_MOUSE_GRABBED_BOOLEAN                =  (WindowProperty)"mouse_grabbed";
-const WindowProperty CREATE_OPENGL_BOOLEAN                       =  (WindowProperty)"opengl";
-const WindowProperty CREATE_PARENT_POINTER                       =  (WindowProperty)"parent";
-const WindowProperty CREATE_RESIZABLE_BOOLEAN                    =  (WindowProperty)"resizable";
-const WindowProperty CREATE_TITLE_STRING                         =  (WindowProperty)"title";
-const WindowProperty CREATE_TRANSPARENT_BOOLEAN                  =  (WindowProperty)"transparent";
-const WindowProperty CREATE_TOOLTIP_BOOLEAN                      =  (WindowProperty)"tooltip";
-const WindowProperty CREATE_UTILITY_BOOLEAN                      =  (WindowProperty)"utility";
-const WindowProperty CREATE_VULKAN_BOOLEAN                       =  (WindowProperty)"vulkan";
-const WindowProperty CREATE_WIDTH_NUMBER                         =  (WindowProperty)"width";
-const WindowProperty CREATE_X_NUMBER                             =  (WindowProperty)"x";
-const WindowProperty CREATE_Y_NUMBER                             =  (WindowProperty)"y";
-const WindowProperty CREATE_COCOA_WINDOW_POINTER                 =  (WindowProperty)"cocoa.window";
-const WindowProperty CREATE_COCOA_VIEW_POINTER                   =  (WindowProperty)"cocoa.view";
-const WindowProperty CREATE_WAYLAND_SURFACE_ROLE_CUSTOM_BOOLEAN  =  (WindowProperty)"wayland.surface_role_custom";
-const WindowProperty CREATE_WAYLAND_CREATE_EGL_WINDOW_BOOLEAN    =  (WindowProperty)"wayland.create_egl_window";
-const WindowProperty CREATE_WAYLAND_WL_SURFACE_POINTER           =  (WindowProperty)"wayland.wl_surface";
-const WindowProperty CREATE_WIN32_HWND_POINTER                   =  (WindowProperty)"win32.hwnd";
-const WindowProperty CREATE_WIN32_PIXEL_FORMAT_HWND_POINTER      =  (WindowProperty)"win32.pixel_format_hwnd";
-const WindowProperty CREATE_X11_WINDOW_NUMBER                    =  (WindowProperty)"x11.window";
-const WindowProperty SHAPE_POINTER                               =  (WindowProperty)"SDL.window.shape";
-const WindowProperty HDR_ENABLED_BOOLEAN                         =  (WindowProperty)"SDL.window.HDR_enabled";
-const WindowProperty SDR_WHITE_LEVEL_FLOAT                       =  (WindowProperty)"SDL.window.SDR_white_level";
-const WindowProperty HDR_HEADROOM_FLOAT                          =  (WindowProperty)"SDL.window.HDR_headroom";
-const WindowProperty ANDROID_WINDOW_POINTER                      =  (WindowProperty)"SDL.window.android.window";
-const WindowProperty ANDROID_SURFACE_POINTER                     =  (WindowProperty)"SDL.window.android.surface";
-const WindowProperty UIKIT_WINDOW_POINTER                        =  (WindowProperty)"SDL.window.uikit.window";
-const WindowProperty UIKIT_METAL_VIEW_TAG_NUMBER                 =  (WindowProperty)"SDL.window.uikit.metal_view_tag";
-const WindowProperty UIKIT_OPENGL_FRAMEBUFFER_NUMBER             =  (WindowProperty)"SDL.window.uikit.opengl.framebuffer";
-const WindowProperty UIKIT_OPENGL_RENDERBUFFER_NUMBER            =  (WindowProperty)"SDL.window.uikit.opengl.renderbuffer";
-const WindowProperty UIKIT_OPENGL_RESOLVE_FRAMEBUFFER_NUMBER     =  (WindowProperty)"SDL.window.uikit.opengl.resolve_framebuffer";
-const WindowProperty KMSDRM_DEVICE_INDEX_NUMBER                  =  (WindowProperty)"SDL.window.kmsdrm.dev_index";
-const WindowProperty KMSDRM_DRM_FD_NUMBER                        =  (WindowProperty)"SDL.window.kmsdrm.drm_fd";
-const WindowProperty KMSDRM_GBM_DEVICE_POINTER                   =  (WindowProperty)"SDL.window.kmsdrm.gbm_dev";
-const WindowProperty COCOA_WINDOW_POINTER                        =  (WindowProperty)"SDL.window.cocoa.window";
-const WindowProperty COCOA_METAL_VIEW_TAG_NUMBER                 =  (WindowProperty)"SDL.window.cocoa.metal_view_tag";
-const WindowProperty VIVANTE_DISPLAY_POINTER                     =  (WindowProperty)"SDL.window.vivante.display";
-const WindowProperty VIVANTE_WINDOW_POINTER                      =  (WindowProperty)"SDL.window.vivante.window";
-const WindowProperty VIVANTE_SURFACE_POINTER                     =  (WindowProperty)"SDL.window.vivante.surface";
-const WindowProperty WINRT_WINDOW_POINTER                        =  (WindowProperty)"SDL.window.winrt.window";
-const WindowProperty WIN32_HWND_POINTER                          =  (WindowProperty)"SDL.window.win32.hwnd";
-const WindowProperty WIN32_HDC_POINTER                           =  (WindowProperty)"SDL.window.win32.hdc";
-const WindowProperty WIN32_INSTANCE_POINTER                      =  (WindowProperty)"SDL.window.win32.instance";
-const WindowProperty WAYLAND_DISPLAY_POINTER                     =  (WindowProperty)"SDL.window.wayland.display";
-const WindowProperty WAYLAND_SURFACE_POINTER                     =  (WindowProperty)"SDL.window.wayland.surface";
-const WindowProperty WAYLAND_EGL_WINDOW_POINTER                  =  (WindowProperty)"SDL.window.wayland.egl_window";
-const WindowProperty WAYLAND_XDG_SURFACE_POINTER                 =  (WindowProperty)"SDL.window.wayland.xdg_surface";
-const WindowProperty WAYLAND_XDG_TOPLEVEL_POINTER                =  (WindowProperty)"SDL.window.wayland.xdg_toplevel";
-const WindowProperty WAYLAND_XDG_TOPLEVEL_EXPORT_HANDLE_STRING   =  (WindowProperty)"SDL.window.wayland.xdg_toplevel_export_handle";
-const WindowProperty WAYLAND_XDG_POPUP_POINTER                   =  (WindowProperty)"SDL.window.wayland.xdg_popup";
-const WindowProperty WAYLAND_XDG_POSITIONER_POINTER              =  (WindowProperty)"SDL.window.wayland.xdg_positioner";
-const WindowProperty X11_DISPLAY_POINTER                         =  (WindowProperty)"SDL.window.x11.display";
-const WindowProperty X11_SCREEN_NUMBER                           =  (WindowProperty)"SDL.window.x11.screen";
-const WindowProperty X11_WINDOW_NUMBER                           =  (WindowProperty)"SDL.window.x11.window";
+enum SystemTheme : int
+{
+    UNKNOWN,
+    LIGHT,
+    DARK,
+}
 
-module sdl3::flash_operation;
+enum GLattr : uint
+{
+    RED_SIZE,
+    GREEN_SIZE,
+    BLUE_SIZE,
+    ALPHA_SIZE,
+    BUFFER_SIZE,
+    DOUBLEBUFFER,
+    DEPTH_SIZE,
+    STENCIL_SIZE,
+    ACCUM_RED_SIZE,
+    ACCUM_GREEN_SIZE,
+    ACCUM_BLUE_SIZE,
+    ACCUM_ALPHA_SIZE,
+    STEREO,
+    MULTISAMPLEBUFFERS,
+    MULTISAMPLESAMPLES,
+    ACCELERATED_VISUAL,
+    RETAINED_BACKING,
+    CONTEXT_MAJOR_VERSION,
+    CONTEXT_MINOR_VERSION,
+    CONTEXT_FLAGS,
+    CONTEXT_PROFILE_MASK,
+    SHARE_WITH_CURRENT_CONTEXT,
+    FRAMEBUFFER_SRGB_CAPABLE,
+    CONTEXT_RELEASE_BEHAVIOR,
+    CONTEXT_RESET_NOTIFICATION,
+    CONTEXT_NO_ERROR,
+    FLOATBUFFERS,
+    EGL_PLATFORM,
+}
 
-const FlashOperation CANCEL         =  (FlashOperation)0;
-const FlashOperation BRIEFLY        =  (FlashOperation)1;
-const FlashOperation UNTIL_FOCUSED  =  (FlashOperation)2;
-
-module sdl3::display_orientation;
-
-const DisplayOrientation UNKNOWN            =  (DisplayOrientation)0;
-const DisplayOrientation LANDSCAPE          =  (DisplayOrientation)1;
-const DisplayOrientation LANDSCAPE_FLIPPED  =  (DisplayOrientation)2;
-const DisplayOrientation PORTRAIT           =  (DisplayOrientation)3;
-const DisplayOrientation PORTRAIT_FLIPPED   =  (DisplayOrientation)4;
-
-module sdl3::system_theme;
-
-const SystemTheme UNKNOWN  =  (SystemTheme)(SystemTheme)0;
-const SystemTheme LIGHT    =  (SystemTheme)(SystemTheme)1;
-const SystemTheme DARK     =  (SystemTheme)(SystemTheme)2;
-
-module sdl3::gl_attr;
-
-const GLattr RED_SIZE                    =  (GLattr)(GLattr)0;
-const GLattr GREEN_SIZE                  =  (GLattr)(GLattr)1;
-const GLattr BLUE_SIZE                   =  (GLattr)(GLattr)2;
-const GLattr ALPHA_SIZE                  =  (GLattr)(GLattr)3;
-const GLattr BUFFER_SIZE                 =  (GLattr)(GLattr)4;
-const GLattr DOUBLEBUFFER                =  (GLattr)(GLattr)5;
-const GLattr DEPTH_SIZE                  =  (GLattr)(GLattr)6;
-const GLattr STENCIL_SIZE                =  (GLattr)(GLattr)7;
-const GLattr ACCUM_RED_SIZE              =  (GLattr)(GLattr)8;
-const GLattr ACCUM_GREEN_SIZE            =  (GLattr)(GLattr)9;
-const GLattr ACCUM_BLUE_SIZE             =  (GLattr)(GLattr)10;
-const GLattr ACCUM_ALPHA_SIZE            =  (GLattr)(GLattr)11;
-const GLattr STEREO                      =  (GLattr)(GLattr)12;
-const GLattr MULTISAMPLEBUFFERS          =  (GLattr)(GLattr)13;
-const GLattr MULTISAMPLESAMPLES          =  (GLattr)(GLattr)14;
-const GLattr ACCELERATED_VISUAL          =  (GLattr)(GLattr)15;
-const GLattr RETAINED_BACKING            =  (GLattr)(GLattr)16;
-const GLattr CONTEXT_MAJOR_VERSION       =  (GLattr)(GLattr)17;
-const GLattr CONTEXT_MINOR_VERSION       =  (GLattr)(GLattr)18;
-const GLattr CONTEXT_FLAGS               =  (GLattr)(GLattr)19;
-const GLattr CONTEXT_PROFILE_MASK        =  (GLattr)(GLattr)20;
-const GLattr SHARE_WITH_CURRENT_CONTEXT  =  (GLattr)(GLattr)21;
-const GLattr FRAMEBUFFER_SRGB_CAPABLE    =  (GLattr)(GLattr)22;
-const GLattr CONTEXT_RELEASE_BEHAVIOR    =  (GLattr)(GLattr)23;
-const GLattr CONTEXT_RESET_NOTIFICATION  =  (GLattr)(GLattr)24;
-const GLattr CONTEXT_NO_ERROR            =  (GLattr)(GLattr)25;
-const GLattr FLOATBUFFERS                =  (GLattr)(GLattr)26;
-const GLattr EGL_PLATFORM                =  (GLattr)(GLattr)27;
-
-module sdl3::hit_test_result;
-
-const HitTestResult NORMAL              =  (HitTestResult)0;
-const HitTestResult DRAGGABLE           =  (HitTestResult)1;
-const HitTestResult RESIZE_TOPLEFT      =  (HitTestResult)2;
-const HitTestResult RESIZE_TOP          =  (HitTestResult)3;
-const HitTestResult RESIZE_TOPRIGHT     =  (HitTestResult)4;
-const HitTestResult RESIZE_RIGHT        =  (HitTestResult)5;
-const HitTestResult RESIZE_BOTTOMRIGHT  =  (HitTestResult)6;
-const HitTestResult RESIZE_BOTTOM       =  (HitTestResult)7;
-const HitTestResult RESIZE_BOTTOMLEFT   =  (HitTestResult)8;
-const HitTestResult RESIZE_LEFT         =  (HitTestResult)9;
+enum HitTestResult : uint
+{
+    NORMAL,
+    DRAGGABLE,
+    RESIZE_TOPLEFT,
+    RESIZE_TOP,
+    RESIZE_TOPRIGHT,
+    RESIZE_RIGHT,
+    RESIZE_BOTTOMRIGHT,
+    RESIZE_BOTTOM,
+    RESIZE_BOTTOMLEFT,
+    RESIZE_LEFT,
+}
 
 module sdl3;
 
